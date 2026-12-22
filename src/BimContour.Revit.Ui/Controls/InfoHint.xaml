@@ -1,0 +1,31 @@
+<UserControl
+    x:Class="BimContour.Revit.Ui.Controls.InfoHint"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    VerticalAlignment="Center"
+    Focusable="False"
+    Cursor="Help"
+    AutomationProperties.Name="Подсказка"
+    ToolTipService.InitialShowDelay="250"
+    ToolTipService.ShowDuration="60000">
+    <!-- A small circled «i»: the explanation lives in the tooltip (set from code-behind, because a
+         binding inside ToolTip content does not resolve against the control's namescope), so a plugin
+         window keeps only its working labels. The transparent background makes the marker hit-test
+         visible. -->
+    <Grid Width="16" Height="16" Background="Transparent">
+        <Ellipse
+            Width="14"
+            Height="14"
+            Fill="Transparent"
+            Stroke="{DynamicResource TextFillColorSecondaryBrush}"
+            StrokeThickness="1" />
+        <TextBlock
+            Margin="0,-1,0,0"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontSize="9"
+            FontWeight="SemiBold"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="i" />
+    </Grid>
+</UserControl>

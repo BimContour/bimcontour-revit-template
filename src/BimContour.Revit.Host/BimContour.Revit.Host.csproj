@@ -1,0 +1,190 @@
+<Project Sdk="Nice3point.Revit.Sdk">
+
+    <PropertyGroup>
+        <LaunchRevit>true</LaunchRevit>
+        <EnableDynamicLoading>true</EnableDynamicLoading>
+        <Configurations>Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
+        <Configurations>$(Configurations);Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
+        <RootNamespace>BimContour.Revit.Host</RootNamespace>
+        <UseWPF>true</UseWPF>
+
+        <!--
+            Deploy modes
+            ============
+            Debug   -> versioned deploy: every build lands in a brand-new timestamped folder,
+                       so a running Revit never locks the destination and the build always succeeds.
+                       Revit picks up the newest build on the next start.
+
+            Release -> classic flat deploy into the Revit add-ins folder (overwrites in place).
+                       Requires Revit to be closed.
+
+            Build without deploy: dotnet build -p:PublishAddin=false
+        -->
+        <PublishAddin>true</PublishAddin>
+        <DeployAddin Condition="$(Configuration.Contains('Release'))">true</DeployAddin>
+        <DeployAddin Condition="$(Configuration.Contains('Debug'))">false</DeployAddin>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Revit Dependencies -->
+        <PackageReference Include="Nice3point.Revit.Toolkit" VersionOverride="$(RevitVersion).*"/>
+        <!-- Modules call the Extensions fluent ribbon API (AddPushButton, SetImage, ...), so the
+             package is a direct host dependency, not a transitive one. It must stay loose in the
+             sealed payload — see tooling/seal/seal-modules.ps1. -->
+        <PackageReference Include="Nice3point.Revit.Extensions" VersionOverride="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPI" VersionOverride="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" VersionOverride="$(RevitVersion).*"/>
+
+        <!-- WPF-UI 4.3.0 splits its WPF-UI.Abstractions runtime dependency into a separate package.
+             A direct reference makes sure it is copied into TargetDir before the SDK PublishAddin step;
+             when it is only transitive, a clean Release publish can omit it and seal fails. -->
+        <PackageReference Include="WPF-UI.Abstractions"/>
+
+        <!-- Development Dependencies -->
+        <PackageReference Include="JetBrains.Annotations" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The shared contract, plus every plugin module loaded at runtime. The plugins are plain
+             libraries (no .addin); their output DLLs and dependencies flow into this host's output
+             via these references, and the host discovers them by scanning its own folder. -->
+        <ProjectReference Include="..\BimContour.Revit.Abstractions\BimContour.Revit.Abstractions.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.HotReload.Core\BimContour.Revit.HotReload.Core.csproj"/>
+
+        <!-- The shared UI toolkit: host settings (Settings/HostSettings.cs) are persisted through
+             its JsonSettingsStore. Ui is a free shared library (never sealed), so this reference is
+             safe for the host payload policy. -->
+        <ProjectReference Include="..\BimContour.Revit.Ui\BimContour.Revit.Ui.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.Platform\BimContour.Revit.Platform.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.RibbonSettings\BimContour.Revit.RibbonSettings.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.Sample\BimContour.Revit.Sample.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.Mcp\BimContour.Revit.Mcp.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Tab icon shown on the shared "BimContour" ribbon tab (injected by Ribbon/TabIconInjector.cs). -->
+        <Resource Include="Resources\Icons\**\*"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Each plugin's user-facing help ships as loose .md files. Each plugin reads them relative
+             to its own assembly location under docs-for-user/<PluginName>, so the host copies each
+             plugin's docs into its own subfolder. LinkBase maps the wildcard base directory onto
+             that subfolder. -->
+        <Content Include="..\BimContour.Revit.Sample\docs-for-user\**\*.md"
+                 LinkBase="docs-for-user\Sample"
+                 CopyToOutputDirectory="PreserveNewest"
+                 CopyToPublishDirectory="PreserveNewest"
+                 PublishDirectory="docs-for-user\Sample"/>
+        <Content Include="..\BimContour.Revit.Mcp\docs-for-user\**\*.md"
+                 LinkBase="docs-for-user\Mcp"
+                 CopyToOutputDirectory="PreserveNewest"
+                 CopyToPublishDirectory="PreserveNewest"
+                 PublishDirectory="docs-for-user\Mcp"/>
+    </ItemGroup>
+
+    <!--
+        The docs ship as loose files with PreserveNewest copies, which never delete: renaming a
+        page in a plugin's docs-for-user would leave the old-named file in the output (and then in
+        the deploy) forever, and the instruction tree would show both pages. Clean the docs folders
+        before each publishing build so the output mirrors the source.
+    -->
+    <!-- A consumer can supply its module references and help files through a manifest. -->
+    <PropertyGroup>
+        <BimContourPluginManifest Condition="'$(BimContourPluginManifest)' == '' and Exists('$(MSBuildProjectDirectory)/../../../BimContour.PluginModules.props')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../../BimContour.PluginModules.props'))</BimContourPluginManifest>
+    </PropertyGroup>
+    <Import Project="$(BimContourPluginManifest)" Condition="'$(BimContourPluginManifest)' != ''"/>
+
+    <Target Name="CleanDocsForUser" BeforeTargets="PrepareForBuild" Condition="'$(PublishAddin)' == 'true'">
+        <RemoveDir Directories="$(OutDir)docs-for-user" ContinueOnError="true" />
+        <RemoveDir Directories="$(AddinPublishDir)\$(AssemblyName)\docs-for-user" ContinueOnError="true" />
+    </Target>
+
+    <!--
+        Hot reload (Debug): every module dev build is uniquely named (AssemblyName = project + DevStamp,
+        see Directory.Build.props) so a fresh build can load next to the one Revit already runs. The
+        host folder must only contain the current build of every module: stale stamped DLLs of earlier
+        builds would be loaded as extra plugin modules, and an unstamped module DLL (an IDE build)
+        next to the stamped one would duplicate the module. Debug only; Release keeps stable names.
+    -->
+    <Target Name="CleanStaleHotBuilds" BeforeTargets="PrepareForBuild" Condition="$(Configuration.Contains('Debug'))">
+        <ItemGroup>
+            <_StaleHot Include="$(OutDir)BimContour.Revit.*.dll;$(OutDir)BimContour.Revit.*.pdb"
+                       Exclude="$(OutDir)BimContour.Revit.Host.dll;$(OutDir)BimContour.Revit.Host.pdb;$(OutDir)BimContour.Revit.Abstractions.dll;$(OutDir)BimContour.Revit.Abstractions.pdb;$(OutDir)BimContour.Revit.Platform.dll;$(OutDir)BimContour.Revit.Platform.pdb;$(OutDir)BimContour.Revit.HotReload.Core.dll;$(OutDir)BimContour.Revit.HotReload.Core.pdb" />
+            <_StaleHot Remove="$(OutDir)*.$(DevStamp).dll;$(OutDir)*.$(DevStamp).pdb"
+                       Condition="'$(DevStamp)' != ''" />
+        </ItemGroup>
+        <!-- The publish staging folder is only written by a publishing build; a plain `make build`
+             must not empty it. -->
+        <ItemGroup Condition="'$(PublishAddin)' == 'true' and '$(AddinPublishDir)' != ''">
+            <_StaleHotPublish Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.*.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.*.pdb"
+                              Exclude="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.pdb" />
+            <_StaleHotPublish Remove="$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).dll;$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).pdb"
+                              Condition="'$(DevStamp)' != ''" />
+        </ItemGroup>
+        <Delete Files="@(_StaleHot);@(_StaleHotPublish)" ContinueOnError="true" />
+    </Target>
+
+    <!--
+        Debug deploy: publish the add-in payload into a fresh timestamped folder and point a
+        manifest in the add-ins root at it, so the build never fights Revit for a locked DLL.
+    -->
+    <Target Name="DeployVersionedAddin"
+            AfterTargets="PatchManifest"
+            Condition="$(Configuration.Contains('Debug')) AND '$(PublishAddin)' == 'true'">
+
+        <PropertyGroup>
+            <_DeployStamp>$([System.DateTime]::Now.ToString('yyyyMMddHHmmssfff'))</_DeployStamp>
+            <_AddinsRoot>$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)</_AddinsRoot>
+            <_VersionedDir>$(_AddinsRoot)\$(AssemblyName)\$(_DeployStamp)</_VersionedDir>
+        </PropertyGroup>
+
+        <!-- Point the patched manifest at the stamped folder -->
+        <XmlPoke XmlInputPath="$(AddinPublishDir)\$(AssemblyName).addin"
+                 Query="/RevitAddIns/AddIn/Assembly"
+                 Value="$(AssemblyName)\$(_DeployStamp)\$(AssemblyName).dll" />
+
+        <ItemGroup>
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\**\*" />
+        </ItemGroup>
+
+        <!-- A dev deploy ships only the current build of every module. CleanStaleHotBuilds already
+             removes stale copies from the publish folder; the explicit filter below is the last line
+             of defence when such a copy could not be deleted (locked by a running Revit). -->
+        <ItemGroup Condition="'$(DevStamp)' != ''">
+            <_VersionedFiles Remove="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.*.dll" />
+            <_VersionedFiles Remove="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.*.pdb" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.dll" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.pdb" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.dll" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.pdb" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.dll" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.pdb" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.dll" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.pdb" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).dll" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).pdb" />
+        </ItemGroup>
+
+        <!-- Copy the add-in payload into the stamped folder -->
+        <Copy SourceFiles="@(_VersionedFiles)"
+              DestinationFolder="$(_VersionedDir)\%(RecursiveDir)" />
+
+        <!-- Copy the rewritten manifest to the add-ins root -->
+        <Copy SourceFiles="$(AddinPublishDir)\$(AssemblyName).addin"
+              DestinationFiles="$(_AddinsRoot)\$(AssemblyName).addin" />
+
+        <Message Text="$(AssemblyName) (Debug) -> $(_VersionedDir)" Importance="high" />
+    </Target>
+
+    <!-- Debug clean: remove the stamped folders and the generated manifest.
+         Best-effort: a running Revit locks the active DLL, so ignore locked files. -->
+    <Target Name="CleanVersionedAddin"
+            AfterTargets="Clean"
+            Condition="$(Configuration.Contains('Debug'))">
+
+        <RemoveDir Directories="$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)\$(AssemblyName)" ContinueOnError="true" />
+        <Delete Files="$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)\$(AssemblyName).addin" ContinueOnError="true" />
+    </Target>
+
+</Project>

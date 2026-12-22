@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Markdown to HTML for the shared «Инструкция» site generator. -->
+        <PackageReference Include="Markdig"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Element filter persistence. The host payload keeps a single System.Text.Json closure
+             (net462 assets aligned with the .NET 10 wave — see the Gotcha in AGENTS.md); System.*
+             stays loose under sealing. -->
+        <PackageReference Include="System.Text.Json"/>
+    </ItemGroup>
+
+</Project>

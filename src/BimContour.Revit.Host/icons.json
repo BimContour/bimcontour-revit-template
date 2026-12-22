@@ -1,0 +1,22 @@
+{
+  "outputDir": "Resources/Icons",
+  "color": "#1E1E1E",
+  "icons": [
+    {
+      "name": "RibbonIcon",
+      "symbol": "cog-outline",
+      "outputs": [
+        { "file": "RibbonIcon16.png", "size": 16, "format": "png" },
+        { "file": "RibbonIcon32.png", "size": 32, "format": "png" }
+      ]
+    },
+    {
+      "name": "MoreIcon",
+      "symbol": "format-list-bulleted",
+      "outputs": [
+        { "file": "MoreIcon16.png", "size": 16, "format": "png" },
+        { "file": "MoreIcon32.png", "size": 32, "format": "png" }
+      ]
+    }
+  ]
+}

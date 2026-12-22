@@ -1,0 +1,39 @@
+<Project Sdk="Nice3point.Revit.Sdk">
+
+    <PropertyGroup>
+        <UseWPF>true</UseWPF>
+        <Configurations>Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
+        <Configurations>$(Configurations);Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
+        <RootNamespace>BimContour.Revit.Ui</RootNamespace>
+
+        <!-- Shared UI toolkit for plugin windows. A library, never an add-in, so nothing is
+             published or ILRepacked; its DLL (and WPF-UI) ride along with the plugins that
+             reference it via the host's ProjectReferences. In Debug the assembly is stamped like a
+             module (see Directory.Build.props): a hot module loads the fresh UI from its deploy
+             folder. The host keeps the startup copy for its own (rare) UI use. -->
+        <PublishAddin>false</PublishAddin>
+        <IsRepackable>false</IsRepackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Revit Dependencies -->
+        <PackageReference Include="Nice3point.Revit.Toolkit" VersionOverride="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPI" VersionOverride="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" VersionOverride="$(RevitVersion).*"/>
+
+        <!-- UI: WPF-UI Fluent theme -->
+        <PackageReference Include="WPF-UI"/>
+
+        <!-- MVVM for the shared view models and commands -->
+        <PackageReference Include="CommunityToolkit.Mvvm"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\BimContour.Revit.Ui.Core\BimContour.Revit.Ui.Core.csproj"/>
+        <!-- The shared hot-reload loader, HotCommand, UiApplicationProvider, modeless-window registry
+             and paths live in the stable platform: one identity for the host and every module build. -->
+        <ProjectReference Include="..\BimContour.Revit.Platform\BimContour.Revit.Platform.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.Abstractions\BimContour.Revit.Abstractions.csproj"/>
+    </ItemGroup>
+
+</Project>

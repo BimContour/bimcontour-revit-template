@@ -1,0 +1,80 @@
+name: ci
+
+# Тесты как обязательный гейт: прогоняются на каждый push в main и на каждый PR в main.
+# Слияние в main разрешено только при зелёном «build-and-test» (branch protection).
+# Release-сборка (все версии Revit + установщик) остаётся в release-contour.yml — она дороже
+# и запускается по тегу v* и по ежедневному workflow_dispatch из daily-release.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Manual run: validates the current main (and a pushed commit) without an empty push.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: build-and-test
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Линт самих workflow: GitHub валидирует их только при запуске, и ошибка вида
+      # «secrets недоступен в if шага» превращалась в красный run с 0-секундным падением.
+      - name: Lint workflows (actionlint)
+        shell: pwsh
+        run: |
+          $version = '1.7.12'
+          $zip = Join-Path $env:TEMP 'actionlint.zip'
+          Invoke-WebRequest "https://github.com/rhysd/actionlint/releases/download/v$version/actionlint_${version}_windows_amd64.zip" -OutFile $zip
+          Expand-Archive $zip -DestinationPath (Join-Path $env:TEMP 'actionlint') -Force
+          & (Join-Path $env:TEMP 'actionlint\actionlint.exe')
+
+      # Makefile держит канонический список Core-тестов (Revit-тесты в make test не входят,
+      # они требуют запущенный Revit), поэтому гейт гоняет именно make.
+      - name: Install make
+        shell: pwsh
+        run: choco install make -y --no-progress
+
+      - name: Build (Debug.R24)
+        shell: pwsh
+        run: make build REVIT=24
+
+      - name: Unit tests (Core, no Revit)
+        shell: pwsh
+        run: make test
+
+      - name: Design tokens up to date
+        shell: pwsh
+        run: make ui-tokens-check
+
+      # Абсолютная pack-URI на сборку модуля ломается в Debug/hot reload (сборка штампуется
+      # как BimContour.Revit.<Module>.<DevStamp>): XamlParseException → FileNotFoundException в Revit.
+      - name: XAML pack-URI gate
+        shell: pwsh
+        run: make lint-xaml
+
+      # Портированный набор команд MCP-моста пришёл с китайскими сообщениями: они попадали
+      # в историю отмены Revit, диалоги и ответы ИИ-агенту. Гейт ловит новый CJK в строках.
+      - name: No Chinese strings gate
+        shell: pwsh
+        run: make lint-cjk
+
+      - name: Format check (dotnet format)
+        shell: pwsh
+        run: make format-check

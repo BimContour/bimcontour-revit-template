@@ -1,0 +1,59 @@
+# IDE folders
+*.idea/
+*.vs/
+*.vscode/
+
+# Project-specific folders
+*obj/
+*bin/
+*temp/
+
+# Test output (TUnit report)
+TestResults/
+
+# Downloaded mdi icon cache (tooling/icon-service)
+tooling/icon-service/.cache/
+
+# Build output folder
+/output/
+BenchmarkDotNet.Artifacts/
+
+# Web R&D outputs and Playwright dependencies
+web/artifacts/
+web/BimContour.Web.Gallery.Tests/node_modules/
+web/BimContour.Web.Gallery.Tests/test-results/
+web/BimContour.Web.Gallery.Tests/playwright-report/
+
+# Inno Setup installer outputs
+installer/dist/
+installer/release/
+
+# User-specific files
+*.user
+
+# Local secrets / personal overrides (never commit)
+**/*.pfx
+.claude/settings.json
+.claude/settings.local.json
+
+# Bundled Revit API binaries + docs (restorable via Nice3point / NuGet)
+**/Content/**/*.dll
+**/Content/**/*.xml
+**/Resources/API/*.dll
+
+# Dev hot-reload build counter (see Makefile / Directory.Build.props)
+.devstamp
+
+# Local logs and scratch files (never commit)
+*.log
+logs/
+
+# Agent-eval harness (harness-evals): runtime-артефакты и локальный bun.exe
+tooling/agent-evals/node_modules/
+.harness-evals/
+
+# WPF transient project files (aborted builds)
+*_wpftmp.csproj
+
+# AssignerClass eval output (make eval-assigner)
+tooling/assigner-eval/evals/report.json

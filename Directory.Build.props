@@ -1,0 +1,66 @@
+<Project>
+    <PropertyGroup>
+        <!-- Product version — the single source of truth. Release builds pass -p:Version=<x.y.z>
+             from the git tag (see .github/workflows/release-contour.yml); dev builds default to 0.0.0.
+             AssemblyVersion/FileVersion must be 4-part, hence the trailing ".0". -->
+        <Version Condition="'$(Version)' == ''">0.0.0</Version>
+
+        <!-- Dev-only hot reload: with -p:DevStamp=N (set by the Makefile) every Debug build gets a
+             unique AssemblyVersion. A freshly built module loaded via Addin Manager then has a
+             different identity than the build already loaded in the Revit process, so the new one
+             loads alongside the old one — no Revit restart between iterations. The stamp never
+             applies to BimContour.Revit.Abstractions (it overrides this below — the IBimContourPlugin contract
+             identity must stay shared) and is never set in Release/CI builds. -->
+        <AssemblyVersion Condition="'$(DevStamp)' != ''">$(Version).$(DevStamp)</AssemblyVersion>
+        <AssemblyVersion Condition="'$(DevStamp)' == ''">$(Version).0</AssemblyVersion>
+        <FileVersion>$(Version).0</FileVersion>
+        <!--
+            Hot reload of the plugin modules and the shared UI (src/BimContour.Revit.Platform/HotReload):
+            WPF resolves BAML by assembly name and .NET Framework cannot unload assemblies, so a dev build
+            that should load next to the one already running in Revit needs a unique assembly name — not
+            just a unique version. Every module and its *.Core project gets
+            BimContour.Revit.<Name>.<DevStamp>; the module-private dependency (its Core) is stamped with
+            the same build and resolved from the same deploy folder. BimContour.Revit.Ui and its
+            BimContour.Revit.Ui.Core are stamped too: modules reference them by XmlnsDefinition
+            namespaces and types, so a hot module binds to the fresh UI copy loaded from its deploy
+            folder. The reload infrastructure lives in the stable BimContour.Revit.Platform assembly.
+
+            Kept stable on purpose:
+              * BimContour.Revit.Host — the .addin manifest names it;
+              * BimContour.Revit.Abstractions — the IBimContourPlugin type identity is shared with the host;
+              * BimContour.Revit.Platform / BimContour.Revit.HotReload.Core — the hot-reload loader,
+                HotCommand, UiApplicationProvider, modeless-window registry and path contract must keep
+                one identity for the host and every module build;
+              * *.Tests — `dotnet test` output names stay stable;
+              * *.Benchmarks — the BenchmarkDotNet host is not a Revit module.
+
+            The WPF build's generated temporary projects (`*_wpftmp`) are excluded: they are not
+            shipped assemblies, and the temporary assembly name is how the markup compiler matches
+            local XAML types during the second pass — renaming it breaks every
+            `clr-namespace:`-only XAML reference.
+        -->
+        <_HotReloadableProject>false</_HotReloadableProject>
+        <_HotReloadableProject
+            Condition="$(MSBuildProjectName.StartsWith('BimContour.Revit.')) and $(MSBuildProjectName.EndsWith('.Tests')) != 'true' and $(MSBuildProjectName.EndsWith('.Benchmarks')) != 'true' and $(MSBuildProjectName.EndsWith('_wpftmp')) != 'true' and '$(MSBuildProjectName)' != 'BimContour.Revit.Host' and '$(MSBuildProjectName)' != 'BimContour.Revit.Abstractions' and '$(MSBuildProjectName)' != 'BimContour.Revit.Platform' and '$(MSBuildProjectName)' != 'BimContour.Revit.HotReload.Core'">true</_HotReloadableProject>
+        <AssemblyName Condition="'$(DevStamp)' != '' and '$(_HotReloadableProject)' == 'true'">$(MSBuildProjectName).$(DevStamp)</AssemblyName>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <!-- Встроенные .NET-анализаторы (Roslyn) включены как предупреждения: они ловят
+             корректностьные ошибки (CA-правила), но не валят сборку. Новый код не должен
+             добавлять предупреждений — их видно в make build и в CI. -->
+        <EnableNETAnalyzers>true</EnableNETAnalyzers>
+        <AnalysisLevel>latest</AnalysisLevel>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Provides .NET Framework reference assemblies via NuGet so net48 (Revit 2023-2024) builds
+             without the .NET Framework 4.8 Developer Pack installed. Harmless for net8.0/net10.0 targets. -->
+        <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all"/>
+
+        <!-- ILRepack seals each plugin module into a single self-contained DLL in the Release CI
+             pipeline (tooling/seal/seal-modules.ps1). It is a tools-only package: restore populates
+             the NuGet cache so the script can locate tools/ILRepack.exe; nothing is copied to output. -->
+        <PackageReference Include="ILRepack" PrivateAssets="all"/>
+    </ItemGroup>
+</Project>

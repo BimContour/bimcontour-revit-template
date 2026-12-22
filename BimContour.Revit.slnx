@@ -1,0 +1,248 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug.R22"/>
+    <BuildType Name="Debug.R23"/>
+    <BuildType Name="Debug.R24"/>
+    <BuildType Name="Debug.R25"/>
+    <BuildType Name="Debug.R26"/>
+    <BuildType Name="Debug.R27"/>
+    <BuildType Name="Release.R22"/>
+    <BuildType Name="Release.R23"/>
+    <BuildType Name="Release.R24"/>
+    <BuildType Name="Release.R25"/>
+    <BuildType Name="Release.R26"/>
+    <BuildType Name="Release.R27"/>
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore"/>
+    <File Path="README.md"/>
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/BimContour.Revit.Mcp.Server/BimContour.Revit.Mcp.Server.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Mcp/BimContour.Revit.Mcp.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Mcp.Core/BimContour.Revit.Mcp.Core.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Sample/BimContour.Revit.Sample.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.RibbonSettings/BimContour.Revit.RibbonSettings.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Sample.Core/BimContour.Revit.Sample.Core.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Abstractions/BimContour.Revit.Abstractions.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.HotReload.Core/BimContour.Revit.HotReload.Core.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Platform/BimContour.Revit.Platform.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Ui/BimContour.Revit.Ui.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Ui.Core/BimContour.Revit.Ui.Core.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="src/BimContour.Revit.Host/BimContour.Revit.Host.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BimContour.Revit.Mcp.Core.Tests/BimContour.Revit.Mcp.Core.Tests.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="tests/BimContour.Revit.Sample.Tests/BimContour.Revit.Sample.Tests.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug.R22"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug.R23"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug.R24"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug.R25"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug.R26"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug.R27"/>
+      <BuildType Solution="Release.R22|*" Project="Release.R22"/>
+      <BuildType Solution="Release.R23|*" Project="Release.R23"/>
+      <BuildType Solution="Release.R24|*" Project="Release.R24"/>
+      <BuildType Solution="Release.R25|*" Project="Release.R25"/>
+      <BuildType Solution="Release.R26|*" Project="Release.R26"/>
+      <BuildType Solution="Release.R27|*" Project="Release.R27"/>
+    </Project>
+    <Project Path="tests/BimContour.Revit.Sample.Core.Tests/BimContour.Revit.Sample.Core.Tests.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+    <Project Path="tests/BimContour.Revit.Ui.Core.Tests/BimContour.Revit.Ui.Core.Tests.csproj">
+      <BuildType Solution="Debug.R22|*" Project="Debug"/>
+      <BuildType Solution="Debug.R23|*" Project="Debug"/>
+      <BuildType Solution="Debug.R24|*" Project="Debug"/>
+      <BuildType Solution="Debug.R25|*" Project="Debug"/>
+      <BuildType Solution="Debug.R26|*" Project="Debug"/>
+      <BuildType Solution="Debug.R27|*" Project="Debug"/>
+      <BuildType Solution="Release.R22|*" Project="Release"/>
+      <BuildType Solution="Release.R23|*" Project="Release"/>
+      <BuildType Solution="Release.R24|*" Project="Release"/>
+      <BuildType Solution="Release.R25|*" Project="Release"/>
+      <BuildType Solution="Release.R26|*" Project="Release"/>
+      <BuildType Solution="Release.R27|*" Project="Release"/>
+    </Project>
+  </Folder>
+</Solution>

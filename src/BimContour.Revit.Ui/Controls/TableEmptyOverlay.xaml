@@ -1,0 +1,28 @@
+<UserControl
+    x:Class="BimContour.Revit.Ui.Controls.TableEmptyOverlay"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:BimContour.Revit.Ui.Controls"
+    IsHitTestVisible="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Carries the shared BooleanToVisibilityConverter; merging it here keeps the
+                     StaticResource lookup in the control's own scope. -->
+                <controls:UiResources />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Shown when the table has no visible rows: no run yet, empty run or filters matched
+         nothing. Sits in the same grid cell as the table and lets clicks through to it. -->
+    <Border
+        DataContext="{Binding RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Visibility="{Binding IsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}">
+        <TextBlock
+            Text="{Binding Message}"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Border>
+</UserControl>

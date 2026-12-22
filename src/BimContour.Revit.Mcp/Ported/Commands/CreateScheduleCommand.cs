@@ -1,0 +1,88 @@
+#nullable enable
+using System;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Autodesk.Revit.DB;
+
+namespace BimContour.Revit.Mcp.Ported.Commands;
+
+/// <summary>
+/// Create a ViewSchedule for a given category with specified fields.
+///
+/// Params:
+///   - category:   BuiltInCategory name, required (e.g. "OST_Walls")
+///   - name:       string, optional. Applied exactly or the command fails: a name Revit refuses
+///                 (forbidden character -> invalid_chars 400, existing schedule -> name_collision 409)
+///                 rolls the whole command back, so no schedule is left under a placeholder name (see NameRules).
+///   - fields:     string[] of parameter names to add as columns, optional
+///                 (if omitted, no fields are added — use Revit UI to configure). Names that match
+///                 no schedulable field are reported in <c>skippedFields</c>, not silently dropped.
+/// </summary>
+public sealed class CreateScheduleCommand : IRevitCommand, IVerifiableCommand
+{
+    public string Name => "create_schedule";
+    public bool IsReadOnly => false;
+    public ExecutionKind Execution => IsReadOnly ? ExecutionKind.ReadOnly : ExecutionKind.ModelWrite;
+    public string RiskLevel => IsReadOnly ? "read" : "low";
+
+    public JsonNode? Execute(CommandContext ctx)
+    {
+        var doc = ctx.RequireDoc();
+        var p = ctx.Parameters;
+
+        var catName = P.Str(p, "category");
+        if (!Enum.TryParse<BuiltInCategory>(catName, true, out var bic))
+            throw new RevitCommandException("invalid_parameter", $"Unknown BuiltInCategory '{catName}'.");
+
+        var schedule = ViewSchedule.CreateSchedule(doc, new ElementId(bic));
+
+        // Never `try { schedule.Name = name; } catch { }`: that kept Revit's placeholder
+        // ("Door Schedule 3") and still reported ok, so a caller's naming convention silently
+        // never landed and it could not find its own schedule again by name.
+        var name = P.StrOrNull(p, "name");
+        if (!string.IsNullOrWhiteSpace(name))
+            NameRules.ApplyViewName(schedule, name!);
+
+        var fieldsArr = p["fields"] as JsonArray;
+        var addedFields = new JsonArray();
+        var skippedFields = new JsonArray();
+        if (fieldsArr is { Count: > 0 })
+        {
+            var def = schedule.Definition;
+            var schedulableFields = def.GetSchedulableFields();
+
+            foreach (var fn in fieldsArr)
+            {
+                var fieldName = fn is null ? null : P.StrFrom(fn, "fields[]");
+                if (fieldName is null) continue;
+
+                var sf = schedulableFields.FirstOrDefault(
+                    f => f.GetName(doc).Equals(fieldName, StringComparison.OrdinalIgnoreCase));
+
+                if (sf is not null)
+                {
+                    def.AddField(sf);
+                    addedFields.Add(fieldName);
+                }
+                else
+                {
+                    skippedFields.Add(fieldName);
+                }
+            }
+        }
+
+        return new JsonObject
+        {
+            ["affected"] = Affected.Created(schedule.Id.IdValue()),
+            ["id"] = schedule.Id.IdValue(),
+            ["name"] = schedule.Name,
+            ["category"] = catName,
+            ["addedFields"] = addedFields,
+            ["skippedFields"] = skippedFields,
+        };
+    }
+    /// <summary>The view must still exist after the commit, under the name the command reported.</summary>
+    public VerifyResult Verify(CommandContext ctx, JsonObject result) =>
+        ReadBack.Created(ctx.RequireDoc(), result,
+            e => ReadBack.Text("name", result["name"]?.GetValue<string>() ?? e.Name, e.Name));
+}

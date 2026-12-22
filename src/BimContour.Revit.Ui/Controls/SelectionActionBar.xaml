@@ -1,0 +1,39 @@
+<UserControl
+    x:Class="BimContour.Revit.Ui.Controls.SelectionActionBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:BimContour.Revit.Ui.Controls">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Carries the shared BooleanToVisibilityConverter; merging it here keeps the
+                     StaticResource lookup in the control's own scope. -->
+                <controls:UiResources />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Actions on the selected rows. The message is a read-only TextBox, so an error can be
+         selected and copied. The bindings target this control's own properties, not the inherited
+         data context of the plugin view that hosts it. -->
+    <DockPanel DataContext="{Binding RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
+        <Button
+            DockPanel.Dock="Left"
+            Content="Выделить в Revit"
+            Command="{Binding SelectCommand}"
+            Padding="10,4"
+            Margin="0,0,8,0"
+            Visibility="{Binding HasSelection, Converter={StaticResource BooleanToVisibilityConverter}}" />
+        <TextBox
+            Text="{Binding Message, Mode=OneWay}"
+            VerticalAlignment="Center"
+            TextWrapping="Wrap"
+            IsReadOnly="True"
+            IsReadOnlyCaretVisible="True"
+            Background="Transparent"
+            BorderThickness="0"
+            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            Padding="0"
+            ToolTip="Выделите сообщение, чтобы скопировать его" />
+    </DockPanel>
+</UserControl>

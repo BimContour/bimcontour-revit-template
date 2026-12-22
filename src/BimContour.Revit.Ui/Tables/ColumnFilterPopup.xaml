@@ -1,0 +1,127 @@
+<UserControl
+    x:Class="BimContour.Revit.Ui.Tables.ColumnFilterPopup"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:tables="clr-namespace:BimContour.Revit.Ui.Tables">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    </UserControl.Resources>
+
+    <!-- The content of a column header's filter popup: a list of conditions with their comparison
+         operators («Равно», «Не равно», «Содержит», «Не содержит», «Пустое», «Не пустое»), the
+         И/ИЛИ logic combining them, the cascading value choices of enumerated columns and the live
+         row counter. -->
+    <Border
+        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+        BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
+        BorderThickness="1"
+        CornerRadius="8"
+        MinWidth="380"
+        MaxWidth="460"
+        Padding="12"
+        TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Grid.Column="0"
+                    Text="{Binding HeaderText, Mode=OneWay}"
+                    FontWeight="Bold"
+                    VerticalAlignment="Center"
+                    TextTrimming="CharacterEllipsis"
+                    Margin="0,0,8,0" />
+                <Button
+                    Grid.Column="1"
+                    Content="Сбросить"
+                    Command="{Binding ClearCommand}"
+                    Padding="8,2"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <ScrollViewer
+                MaxHeight="220"
+                VerticalScrollBarVisibility="Auto"
+                Margin="0,8,0,0">
+                <ItemsControl ItemsSource="{Binding Conditions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox
+                                    Grid.Column="0"
+                                    Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    ItemsSource="{Binding Operators}"
+                                    DisplayMemberPath="Label"
+                                    SelectedItem="{Binding SelectedOperator, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="Условие сравнения значения ячейки. «Пустое» и «Не пустое» значение не используют." />
+                                <ui:TextBox
+                                    Grid.Column="1"
+                                    Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    PlaceholderText="Значение"
+                                    Visibility="{Binding ShowTextInput, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    IsEditable="True"
+                                    ItemsSource="{Binding DataContext.ValueChoices, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    Visibility="{Binding ShowChoiceInput, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    ToolTip="Значение можно выбрать из списка или ввести своё." />
+                                <Button
+                                    Grid.Column="2"
+                                    Content="−"
+                                    Width="26"
+                                    Height="24"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    ToolTip="Убрать условие"
+                                    Command="{Binding DataContext.RemoveConditionCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                    CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Button
+                Content="＋ Добавить условие"
+                Command="{Binding AddConditionCommand}"
+                Padding="8,2"
+                HorizontalAlignment="Left"
+                Margin="0,2,0,0" />
+
+            <StackPanel
+                Orientation="Horizontal"
+                Margin="0,8,0,0"
+                IsEnabled="{Binding HasMultipleConditions}">
+                <TextBlock
+                    Text="Условия:"
+                    VerticalAlignment="Center"
+                    Margin="0,0,6,0" />
+                <ComboBox
+                    Width="180"
+                    ItemsSource="{Binding Logics}"
+                    DisplayMemberPath="Label"
+                    SelectedItem="{Binding SelectedLogic, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="«Все условия (И)» требует совпадения по каждому условию, «Любое условие (ИЛИ)» — достаточно одного." />
+            </StackPanel>
+
+            <TextBlock
+                Text="{Binding CounterText, Mode=OneWay}"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Margin="0,8,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>

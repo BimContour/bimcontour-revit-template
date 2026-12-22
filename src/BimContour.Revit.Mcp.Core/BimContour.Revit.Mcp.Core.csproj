@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <RootNamespace>BimContour.Revit.Mcp.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The tool catalogue writes JSON schemas for tools/list; the bridge, the stdio server and
+             the module already speak Newtonsoft, so the schema is built once in Core, not per side. -->
+        <PackageReference Include="Newtonsoft.Json"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Tool surface of the command kernel ported from KenLP/RevitMCPServer: the schema and
+             annotations are generated from its MCP server, one resource keeps Core the only place
+             that knows the ported tool names. -->
+        <EmbeddedResource Include="Bridge\ported-tools.json" LogicalName="BimContour.Revit.Mcp.Core.Bridge.ported-tools.json"/>
+        <EmbeddedResource Include="Bridge\ported-profiles.json" LogicalName="BimContour.Revit.Mcp.Core.Bridge.ported-profiles.json"/>
+        <EmbeddedResource Include="Bridge\ported-descriptions-ru.json" LogicalName="BimContour.Revit.Mcp.Core.Bridge.ported-descriptions-ru.json"/>
+    </ItemGroup>
+
+</Project>

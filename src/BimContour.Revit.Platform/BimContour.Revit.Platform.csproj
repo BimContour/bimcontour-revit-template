@@ -1,0 +1,34 @@
+<Project Sdk="Nice3point.Revit.Sdk">
+
+    <PropertyGroup>
+        <UseWPF>true</UseWPF>
+        <Configurations>Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
+        <Configurations>$(Configurations);Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
+        <RootNamespace>BimContour.Revit.Platform</RootNamespace>
+
+        <!-- Stable cross-version platform, the counterpart of the hot-reloadable Ui: the loader, the
+             ribbon command base, the UIApplication provider, the modeless-window registry and the
+             shared data paths stay one identity for the host and every module build. -->
+        <PublishAddin>false</PublishAddin>
+        <IsRepackable>false</IsRepackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- The host is the only code that may deliver the live UIApplication through
+             UiApplicationProvider.Set. -->
+        <InternalsVisibleTo Include="BimContour.Revit.Host"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Revit Dependencies -->
+        <PackageReference Include="Nice3point.Revit.Toolkit" VersionOverride="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPI" VersionOverride="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" VersionOverride="$(RevitVersion).*"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\BimContour.Revit.Abstractions\BimContour.Revit.Abstractions.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.HotReload.Core\BimContour.Revit.HotReload.Core.csproj"/>
+    </ItemGroup>
+
+</Project>

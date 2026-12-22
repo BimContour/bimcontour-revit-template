@@ -1,0 +1,57 @@
+<Project>
+
+    <!-- Централизованные версии пакетов (Central Package Management). Версии
+         задаются ТОЛЬКО здесь; в проектах — голый PackageReference без Version.
+
+         Исключение — Nice3point.*: их версия зависит от версии Revit
+         ($(RevitVersion).*), а эта переменная определяется Nice3point SDK ПОСЛЕ
+         импорта Directory.Packages.props, поэтому в проектах они идут через
+         VersionOverride, а не через этот файл. -->
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Build tooling (global references in Directory.Build.props). -->
+        <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3"/>
+        <PackageVersion Include="ILRepack" Version="2.0.48"/>
+
+        <!-- Application hosting / logging. -->
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12"/>
+        <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.12"/>
+        <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12"/>
+
+        <!-- MVVM / UI. -->
+        <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
+        <PackageVersion Include="WPF-UI" Version="4.3.0"/>
+        <PackageVersion Include="WPF-UI.Abstractions" Version="4.3.0"/>
+        <PackageVersion Include="OxyPlot.Wpf" Version="2.2.0"/>
+
+        <!-- Data: книги (.xlsx), JSON, кодировки, Markdown-справка. -->
+        <PackageVersion Include="DocumentFormat.OpenXml" Version="2.20.0"/>
+        <!-- JSON плагина MCP: портированный набор команд работает с JObject, мост сериализует
+             JSON-RPC ответы; одна библиотека на модуль, чтобы запечатанная DLL не тянула две. -->
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0"/>
+        <PackageVersion Include="Newtonsoft.Json" Version="13.0.3"/>
+        <!-- Должен совпадать с волной .NET 10, которую тянут Microsoft.Extensions.*/CommunityToolkit.Mvvm:
+             net462-ассет System.Text.Json собран против того же Microsoft.Bcl.AsyncInterfaces/
+             System.Threading.Tasks.Extensions, что попадают в payload host (см. Gotcha в AGENTS.md). -->
+        <PackageVersion Include="System.Text.Json" Version="10.0.16"/>
+        <PackageVersion Include="System.Text.Encoding.CodePages" Version="7.0.0"/>
+        <PackageVersion Include="Markdig" Version="0.22.0"/>
+        <!-- Геометрия ТЭП: объединение контуров стен и плит в плане (Clipper2, Boost License). -->
+        <PackageVersion Include="Clipper2" Version="1.5.4"/>
+
+        <!-- Source generation / analyzer support. -->
+        <PackageVersion Include="Polyfill" Version="11.4.3"/>
+        <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0"/>
+
+        <!-- Tests / benchmarks / tooling. -->
+        <!-- Единая версия TUnit: Core-тесты были на 1.73.0, Revit-тесты на 1.78.0.
+             CPM разрешает одну версию на пакет — берём новую, обе группы проходят. -->
+        <PackageVersion Include="TUnit" Version="1.78.0"/>
+        <PackageVersion Include="BenchmarkDotNet" Version="0.15.8"/>
+        <PackageVersion Include="Svg.Skia" Version="5.2.3"/>
+    </ItemGroup>
+
+</Project>

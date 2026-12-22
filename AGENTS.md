@@ -1,0 +1,9 @@
+# BimContour Revit Template
+
+Build from the repository root with `make build REVIT=24`. Run `make test` for changes that affect the Core projects and `make format-check` before publishing changes. Test against a running Revit when the change affects host startup, window lifetime, or hot reload. Report any Revit checks that could not be run.
+
+Keep one add-in manifest in `BimContour.Revit.Host`. The host loads `IBimContourPlugin` implementations and may import module references and help resources from a consumer manifest. Keep `Abstractions`, `Platform`, and `HotReload.Core` assembly identities stable across Debug builds. Keep the Sample module available as the reference for module layout and windows.
+
+Use `BimContour.Revit.Ui` for window, theme, table and help behavior. Use Nice3point Toolkit and Extensions for Revit integration where applicable. `*.Core` projects remain independent of the Revit API. Centralize NuGet versions in `Directory.Packages.props`.
+
+Keep production modules and installer release automation in [bimcontour-plugins](https://github.com/BimContour/bimcontour-plugins). Verify compatibility before updating its submodule pointer.

@@ -1,0 +1,71 @@
+# Корневой .editorconfig — единый стиль C#/XAML для всех проектов солюшена.
+# `dotnet format` (make format / make format-check) читает именно его. Правила ниже
+# подобраны под уже сложившийся стиль репозитория (Allman-скобки, file-scoped namespace,
+# 4 пробела), чтобы первый прогон формата не переписывал весь код.
+
+root = true
+
+# --- Общие настройки файлов ------------------------------------------------
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# --- C# ---------------------------------------------------------------------
+[*.cs]
+indent_size = 4
+
+# Отступ блока внутри namespace: отступ убирается (file-scoped namespace).
+csharp_indent_case_contents = true
+csharp_indent_case_contents_when_block = true
+
+# Расстановка скобок — Allman (на новой строке), как в существующем коде.
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+
+# Порядок/группировка using: system-директивы первыми.
+csharp_using_directive_placement = outside_namespace:suggestion
+dotnet_sort_system_directives_first = true
+
+# Предпочтения (severity=suggestion — НЕ переписываются dotnet format, только подсказки IDE).
+csharp_style_var_for_built_in_types = when_multiline:suggestion
+csharp_style_var_when_type_is_apparent = when_multiline:suggestion
+csharp_style_var_elsewhere = when_multiline:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_style_expression_bodied_constructors = false:suggestion
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_prefer_auto_properties = true:suggestion
+csharp_prefer_simple_using_statement = true:suggestion
+
+# Стиль, который dotnet format должен ПРИНУДИТЕЛЬНО соблюдать (warning/error).
+# Код уже соответствует — эти правила держат его таким при правках агентов.
+csharp_style_namespace_declarations = file_scoped:warning
+
+# Высокоценные корректностьные правила, включённые сверх AnalysisMode=Default:
+# явный StringComparison — критично для RU/EN-сравнений строк.
+dotnet_diagnostic.CA1309.severity = warning
+dotnet_diagnostic.CA1310.severity = warning
+
+# --- XAML -------------------------------------------------------------------
+[*.xaml]
+indent_size = 4
+
+# --- Markdown / YAML / прочее ----------------------------------------------
+[*.{md,yml,yaml}]
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.csproj]
+indent_style = space
+indent_size = 4
+
+# --- Игнорировать сгенерированное ------------------------------------------
+[**/obj/**]
+generated_code = true

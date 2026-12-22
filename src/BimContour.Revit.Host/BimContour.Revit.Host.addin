@@ -1,0 +1,14 @@
+<RevitAddIns>
+    <AddIn Type="Application">
+        <Name>BimContour.Revit</Name>
+        <Assembly>BimContour.Revit.Host\BimContour.Revit.Host.dll</Assembly>
+        <AddInId>4BD718DF-03F7-4875-B754-2811BF39772F</AddInId>
+        <FullClassName>BimContour.Revit.Host.Application</FullClassName>
+        <VendorId>BimContour</VendorId>
+        <VendorDescription>BimContour Revit plugins</VendorDescription>
+    </AddIn>
+    <ManifestSettings>
+        <UseRevitContext>False</UseRevitContext>
+        <ContextName>BimContour.Revit.Host</ContextName>
+    </ManifestSettings>
+</RevitAddIns>

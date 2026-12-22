@@ -1,0 +1,5161 @@
+[
+  {
+    "name": "revit_ping",
+    "title": "Ping",
+    "description": "Health check. Reports active doc title.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Ping",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "ping"
+  },
+  {
+    "name": "revit_get_version",
+    "title": "Get version",
+    "description": "Get Revit version, build, language, user.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get version",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_revit_version"
+  },
+  {
+    "name": "revit_get_document_info",
+    "title": "Get document info",
+    "description": "Get project info: title, path, worksharing, active view, project metadata; for a cloud model also cloud {region, projectGuid, modelGuid}.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get document info",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_document_info"
+  },
+  {
+    "name": "revit_open_document",
+    "title": "Open document",
+    "description": "Open a model and make it the active document: a .rvt path, or a cloud model by the GUIDs get_document_info reports. Works with no document open. Idempotent: if the model already is the active document nothing happens (alreadyOpen:true). Passing worksets keeps Revit's 'Opening Worksets' dialog from appearing. Returns openMs and any dialogs Revit raised while opening. Large models take tens of seconds; first cloud opens can take minutes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Model file path (.rvt). Give exactly one of path / cloud."
+        },
+        "cloud": {
+          "type": "object",
+          "properties": {
+            "region": {
+              "type": "string",
+              "description": "Cloud region, e.g. 'US' or 'EMEA' (get_document_info.cloud.region)."
+            },
+            "projectGuid": {
+              "type": "string",
+              "description": "Project GUID."
+            },
+            "modelGuid": {
+              "type": "string",
+              "description": "Model GUID."
+            }
+          },
+          "required": [
+            "region",
+            "projectGuid",
+            "modelGuid"
+          ],
+          "additionalProperties": false,
+          "description": "Cloud model ids, as reported by get_document_info.cloud."
+        },
+        "worksets": {
+          "type": "string",
+          "enum": [
+            "all",
+            "none",
+            "last_viewed"
+          ],
+          "description": "Worksets to open. Default 'all'."
+        },
+        "detach": {
+          "type": "string",
+          "enum": [
+            "none",
+            "preserve",
+            "discard"
+          ],
+          "description": "Detach from central: none (default), preserve or discard worksets."
+        },
+        "audit": {
+          "type": "boolean",
+          "description": "Audit the model while opening. Default false."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Open document",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "command": "open_document"
+  },
+  {
+    "name": "revit_save_document",
+    "title": "Save document",
+    "description": "Save the active document to its own file, overwriting it. Local, non-workshared files only; a document that has no file yet returns never_saved, and revit_save_as gives it one. Returns saveMs and any dialogs Revit raised.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Save document",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "save_document"
+  },
+  {
+    "name": "revit_save_as",
+    "title": "Save as",
+    "description": "Save the active document to a new .rvt file. Afterwards the open document IS that file. Local, non-workshared files only. An existing file returns already_exists unless overwrite is true.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Target .rvt path; its folder must exist."
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "Replace an existing file. Default false."
+        },
+        "maxBackups": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Backup files to keep. Default 1."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Save as",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "save_as"
+  },
+  {
+    "name": "revit_close_document",
+    "title": "Close document",
+    "description": "Close an open document that is NOT the active one, by path. Revit's API cannot close the active document (active_document) until another model is active; stopping Revit ends the session. A path that is not open returns closed:false, wasOpen:false. Changes are discarded unless save is true.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Path of the open document."
+        },
+        "save": {
+          "type": "boolean",
+          "description": "Save changes first. Default false."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Close document",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "command": "close_document"
+  },
+  {
+    "name": "revit_new_document",
+    "title": "New document",
+    "description": "Create a project from a template, save it to path and make it the active document.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "Template .rte path."
+        },
+        "path": {
+          "type": "string",
+          "description": "Target .rvt path; its folder must exist."
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "Replace an existing file. Default false."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "template",
+        "path"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "New document",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "new_document"
+  },
+  {
+    "name": "revit_list_elements",
+    "title": "List elements",
+    "description": "List elements filtered by BuiltInCategory. Paginated: returns total, hasMore, nextOffset — page through large sets with offset (no 5000 ceiling).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "BuiltInCategory, e.g. 'OST_Walls'."
+        },
+        "onlyInstances": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Page size. Default 200."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Page start index. Default 0. nextOffset of the previous page continues it."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "List elements",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_elements"
+  },
+  {
+    "name": "revit_get_element_info",
+    "title": "Get element info",
+    "description": "Full parameters + bbox of one element.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get element info",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_element_info"
+  },
+  {
+    "name": "revit_find_element_by_unique_id",
+    "title": "Find element by unique ID",
+    "description": "Resolve an element from its UniqueId — the 45-char identifier ACC/BIM 360 reports as externalId. Unlike an ElementId, which is numbered per document, a UniqueId names the same element everywhere: an ElementId taken from a linked model can address a different element in the host.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uniqueId": {
+          "type": "string",
+          "description": "45-char '<guid-36>-<8 hex>', e.g. an ACC externalId."
+        },
+        "linkId": {
+          "type": "integer",
+          "description": "Search ONLY inside this RevitLinkInstance (from revit_get_linked_files)."
+        },
+        "searchLinks": {
+          "type": "boolean",
+          "description": "If the host has no such element, sweep every loaded link. Ignored when linkId is given. Default false."
+        }
+      },
+      "required": [
+        "uniqueId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Find element by unique ID",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "find_element_by_unique_id"
+  },
+  {
+    "name": "revit_find_elements",
+    "title": "Find elements",
+    "description": "Query elements by category + parameter filters. Returns matched elements with optional field projections. Paginated: total reflects all matches after filters; page through with offset (no 5000 ceiling).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "BuiltInCategory name (required)."
+        },
+        "view_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "Scope the query to elements visible in this view (non-template View id). Omit for the whole document."
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "parameterName": {
+                "type": "string"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "equals",
+                  "eq",
+                  "not_equals",
+                  "neq",
+                  "contains",
+                  "greater",
+                  "gt",
+                  "less",
+                  "lt",
+                  "greater_equal",
+                  "gte",
+                  "less_equal",
+                  "lte"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            },
+            "required": [
+              "parameterName",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Parameter filters."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parameter names to project in results."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Page size. Default 200."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Page start index. Default 0. nextOffset of the previous page continues it."
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Find elements",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "find_elements"
+  },
+  {
+    "name": "revit_query_where",
+    "title": "Query where",
+    "description": "Deterministic element query: a TRUE total count plus matching rows, each condition resolved at the correct scope (instance or element Type). Richer than revit_find_elements: adds regex/not_regex, starts_with, ends_with, gte, lte, is_empty, not_empty and explicit instance-vs-type scope. count stays exact even when rows are cut by limit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "BuiltInCategory name, e.g. 'OST_Doors'."
+        },
+        "where": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "parameter": {
+                "type": "string",
+                "description": "Parameter name. Resolved on the instance first, then on the element's Type."
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "neq",
+                  "contains",
+                  "starts_with",
+                  "ends_with",
+                  "regex",
+                  "not_regex",
+                  "gt",
+                  "lt",
+                  "gte",
+                  "lte",
+                  "is_empty",
+                  "not_empty"
+                ],
+                "description": "Default 'eq'. Text compares use the display value; gt/lt/gte/lte use the raw number."
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Omit for is_empty / not_empty."
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "instance",
+                  "type"
+                ],
+                "description": "Where to read the parameter. Default 'auto' = instance, then Type."
+              }
+            },
+            "required": [
+              "parameter"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Conditions ANDed together. Omit to match the whole category."
+        },
+        "select": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parameter names to return per row."
+        },
+        "view_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "Scope to elements visible in this view (non-template View id). Omit for the whole document."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Max rows returned. Default 100. Does not affect count."
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Query where",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "query_where"
+  },
+  {
+    "name": "revit_get_parameter",
+    "title": "Get parameter",
+    "description": "Get one parameter's value from an element.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "parameterName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "parameterName"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get parameter",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_parameter"
+  },
+  {
+    "name": "revit_list_levels",
+    "title": "List levels",
+    "description": "All Levels sorted by elevation.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List levels",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_levels"
+  },
+  {
+    "name": "revit_list_wall_types",
+    "title": "List wall types",
+    "description": "All WallTypes.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List wall types",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_wall_types"
+  },
+  {
+    "name": "revit_list_floor_types",
+    "title": "List floor types",
+    "description": "All FloorTypes.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List floor types",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_floor_types"
+  },
+  {
+    "name": "revit_list_categories",
+    "title": "List categories",
+    "description": "Categories actually used in the doc, with instance counts.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List categories",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_categories"
+  },
+  {
+    "name": "revit_list_families",
+    "title": "List families",
+    "description": "List loaded Families, optionally by category.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "List families",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_families"
+  },
+  {
+    "name": "revit_list_family_types",
+    "title": "List family types",
+    "description": "List FamilySymbols (types), optionally by family or category.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "familyName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "List family types",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_family_types"
+  },
+  {
+    "name": "revit_list_sheets",
+    "title": "List sheets",
+    "description": "All sheets with number, name, viewport count.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List sheets",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_sheets"
+  },
+  {
+    "name": "revit_list_rooms",
+    "title": "List rooms",
+    "description": "All placed rooms with area, number, level.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List rooms",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_rooms"
+  },
+  {
+    "name": "revit_list_spaces",
+    "title": "List spaces",
+    "description": "All placed MEP Spaces (OST_MEPSpaces) with area, volume, number, level. levelId (from revit_list_levels) limits the list to one level.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "levelId": {
+          "type": "integer",
+          "description": "ElementId of a Level — return only spaces on that level."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "Max spaces to return. Default 500."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "List spaces",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_spaces"
+  },
+  {
+    "name": "revit_list_materials",
+    "title": "List materials",
+    "description": "All materials with class, category, color.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List materials",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_materials"
+  },
+  {
+    "name": "revit_list_phases",
+    "title": "List phases",
+    "description": "All phases.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List phases",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_phases"
+  },
+  {
+    "name": "revit_list_view_templates",
+    "title": "List view templates",
+    "description": "All view templates.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "List view templates",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "list_view_templates"
+  },
+  {
+    "name": "revit_get_views",
+    "title": "Get views",
+    "description": "All non-template views with type, level, scale.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get views",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_views"
+  },
+  {
+    "name": "revit_get_model_health",
+    "title": "Get model health",
+    "description": "One-shot model health report (read-only). Aggregates the metrics a BIM manager checks to judge model quality: warnings (count + top groups), file size, imported vs linked CAD, in-place families, model/detail groups, views not on sheets, element counts by category, and complexity counts (levels, grids, design options, reference planes). Returns a scorecard with a letter grade (A-F), a 0-100 score, and flagged issues. A quick overview of whether the model is healthy.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deep": {
+          "type": "boolean",
+          "description": "Also run the purge scan (Document.GetUnusedElements). Slower on large models. Default false."
+        },
+        "topN": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "How many top warning groups / categories to list. Default 10."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get model health",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_model_health"
+  },
+  {
+    "name": "revit_get_worksets",
+    "title": "Get worksets",
+    "description": "List user worksets with per-workset element counts (read-only). Flags empty worksets (no instances) and un-renamed defaults ('Workset1'). Returns isWorkshared, count, emptyCount, and per-workset details (name, elementCount, isEmpty, isOpen, owner). For a non-workshared model returns isWorkshared=false.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get worksets",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_worksets"
+  },
+  {
+    "name": "revit_get_active_view",
+    "title": "Get active view",
+    "description": "Current active view info.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get active view",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_active_view"
+  },
+  {
+    "name": "revit_get_selected_elements",
+    "title": "Get selected elements",
+    "description": "Elements currently selected by the user in Revit UI.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get selected elements",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_selected_elements"
+  },
+  {
+    "name": "revit_get_linked_files",
+    "title": "Get linked files",
+    "description": "List Revit link instances (metadata only — id, name, load status).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get linked files",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_linked_files"
+  },
+  {
+    "name": "revit_get_linked_elements",
+    "title": "Get linked elements",
+    "description": "Read elements that live INSIDE a specific linked RVT file. Bounding boxes are transformed to host-model coordinates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "linkId": {
+          "type": "integer",
+          "description": "ElementId of the RevitLinkInstance (from revit_get_linked_files)."
+        },
+        "category": {
+          "type": "string",
+          "description": "BuiltInCategory name, e.g. 'OST_DuctCurves'. Omit for all elements."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "Max elements to return. Default 200."
+        }
+      },
+      "required": [
+        "linkId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get linked elements",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_linked_elements"
+  },
+  {
+    "name": "revit_get_element_geometry",
+    "title": "Get element geometry",
+    "description": "Bounding box, centroid, volume, surface area, face/solid counts.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get element geometry",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_element_geometry"
+  },
+  {
+    "name": "revit_create_wall",
+    "title": "Create wall",
+    "description": "Create a single straight wall. Returns changeSummary for diff review.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "end": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/start/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/start/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/start/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "End point."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Default 3.0 m."
+        },
+        "levelName": {
+          "type": "string"
+        },
+        "wallTypeName": {
+          "type": "string"
+        },
+        "structural": {
+          "type": "boolean"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create wall",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_wall"
+  },
+  {
+    "name": "revit_create_floor",
+    "title": "Create floor",
+    "description": "Create a Floor from a closed polygonal profile (>=3 points).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 3
+        },
+        "levelName": {
+          "type": "string"
+        },
+        "floorTypeName": {
+          "type": "string"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create floor",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_floor"
+  },
+  {
+    "name": "revit_create_level",
+    "title": "Create level",
+    "description": "Create a Level at given elevation.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "elevation": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string",
+          "description": "Level name. Applied exactly or the call fails and nothing is created: forbidden character -> invalid_chars (400), name already taken -> name_collision (409)."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "elevation"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create level",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_level"
+  },
+  {
+    "name": "revit_create_grid",
+    "title": "Create grid",
+    "description": "Create a straight Grid line.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "end": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/start/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/start/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/start/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "End point."
+        },
+        "name": {
+          "type": "string",
+          "description": "Grid label, e.g. 'A' or '1'. Applied exactly or the call fails and nothing is created: forbidden character -> invalid_chars (400), name already taken -> name_collision (409)."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create grid",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_grid"
+  },
+  {
+    "name": "revit_create_room",
+    "title": "Create room",
+    "description": "Place a Room at a given point. The result reports the room's phase.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "levelName": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string",
+          "description": "Phase name (revit_list_phases). Omitted: the project's LAST phase, not the active view's. Given: the point must be in a closed region of that phase, or the call fails and no room is created (invalid_parameter 400)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Room name. Applied exactly or the call fails and no room is created (invalid_chars 400). Revit allows duplicate room names."
+        },
+        "number": {
+          "type": "string",
+          "description": "Room number. Same contract as name. Revit allows duplicate numbers."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "location"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create room",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_room"
+  },
+  {
+    "name": "revit_create_column",
+    "title": "Create column",
+    "description": "Place a structural column.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "levelName": {
+          "type": "string"
+        },
+        "familyName": {
+          "type": "string"
+        },
+        "familyTypeName": {
+          "type": "string"
+        },
+        "structural": {
+          "type": "boolean"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "location"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create column",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_column"
+  },
+  {
+    "name": "revit_create_beam",
+    "title": "Create beam",
+    "description": "Place a structural beam between two points.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "end": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/start/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/start/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/start/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "End point."
+        },
+        "levelName": {
+          "type": "string"
+        },
+        "familyName": {
+          "type": "string"
+        },
+        "familyTypeName": {
+          "type": "string"
+        },
+        "structural": {
+          "type": "boolean"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create beam",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_beam"
+  },
+  {
+    "name": "revit_create_ceiling",
+    "title": "Create ceiling",
+    "description": "Create a Ceiling from a closed polygonal profile.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 3
+        },
+        "levelName": {
+          "type": "string"
+        },
+        "ceilingTypeName": {
+          "type": "string"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create ceiling",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_ceiling"
+  },
+  {
+    "name": "revit_create_opening_in_wall",
+    "title": "Create opening in wall",
+    "description": "Create a rectangular opening in a wall.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "wallId": {
+          "type": "integer"
+        },
+        "lower": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Bottom-left corner."
+        },
+        "upper": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/lower/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/lower/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/lower/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Top-right corner."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "wallId",
+        "lower",
+        "upper"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create opening in wall",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_opening_in_wall"
+  },
+  {
+    "name": "revit_place_family_instance",
+    "title": "Place family instance",
+    "description": "Place a FamilyInstance at a point. With hostId (wall element id), doors and windows use the hosted overload and Revit cuts the opening. Without hostId the instance is placed non-hosted (no opening cut). When selection is ambiguous returns a candidate list with placed:false.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "location": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "familyName": {
+          "type": "string"
+        },
+        "familyTypeName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "description": "BuiltInCategory to narrow the search."
+        },
+        "levelName": {
+          "type": "string"
+        },
+        "hostId": {
+          "type": "integer",
+          "description": "Element id of the host wall/face. Required for doors and windows to cut the opening."
+        },
+        "flipFacing": {
+          "type": "boolean",
+          "description": "Flip the door/window facing side (which side the door opens toward)."
+        },
+        "flipHand": {
+          "type": "boolean",
+          "description": "Flip the door/window hand side (hinge side)."
+        },
+        "structural": {
+          "type": "boolean"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "location"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Place family instance",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "place_family_instance"
+  },
+  {
+    "name": "revit_create_sheet",
+    "title": "Create sheet",
+    "description": "Create a ViewSheet.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sheetNumber": {
+          "type": "string",
+          "description": "Applied exactly or the call fails and no sheet is created: a number already in use -> name_collision (409), forbidden character -> invalid_chars (400). Omit to let Revit assign one."
+        },
+        "sheetName": {
+          "type": "string",
+          "description": "Forbidden character -> invalid_chars (400)."
+        },
+        "titleBlockName": {
+          "type": "string"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create sheet",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_sheet"
+  },
+  {
+    "name": "revit_place_view_on_sheet",
+    "title": "Place view on sheet",
+    "description": "Place a view on a sheet (Viewport).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sheetId": {
+          "type": "integer"
+        },
+        "viewId": {
+          "type": "integer"
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Center point on sheet. Defaults to roughly center."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "sheetId",
+        "viewId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Place view on sheet",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "place_view_on_sheet"
+  },
+  {
+    "name": "revit_create_floor_plan_view",
+    "title": "Create floor plan view",
+    "description": "Create a floor plan view for a level.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "levelName": {
+          "type": "string"
+        },
+        "viewName": {
+          "type": "string",
+          "description": "Applied exactly or the call fails and nothing is created: forbidden character -> invalid_chars (400), same name as a view of this type -> name_collision (409)."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "levelName"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create floor plan view",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_floor_plan_view"
+  },
+  {
+    "name": "revit_create_section_view",
+    "title": "Create section view",
+    "description": "Create a section view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "direction": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/origin/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/origin/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/origin/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Direction vector."
+        },
+        "depth": {
+          "type": "number",
+          "description": "Cut depth, default 10 m."
+        },
+        "width": {
+          "type": "number",
+          "description": "Half-width, default 10 m."
+        },
+        "height": {
+          "type": "number",
+          "description": "Half-height, default 5 m."
+        },
+        "viewName": {
+          "type": "string",
+          "description": "Applied exactly or the call fails and nothing is created: forbidden character -> invalid_chars (400), same name as a view of this type -> name_collision (409)."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "origin",
+        "direction"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create section view",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_section_view"
+  },
+  {
+    "name": "revit_create_3d_view",
+    "title": "Create 3D view",
+    "description": "Create an isometric 3D view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewName": {
+          "type": "string",
+          "description": "Applied exactly or the call fails and nothing is created: forbidden character -> invalid_chars (400), same name as a view of this type -> name_collision (409)."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create 3D view",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_3d_view"
+  },
+  {
+    "name": "revit_create_perspective_view",
+    "title": "Create perspective view",
+    "description": "Create perspective 3D view(s) with the camera at explicit coordinates. Unlike revit_create_3d_view (isometric, or a duplicate of the active view) this places the eye and aims it, so a set of renders can share one viewpoint. Pass azimuthsDeg to get several views from the SAME eye rotated about vertical — images shot from different eye heights reconstruct badly.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "eye": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Camera position."
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/eye/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/eye/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/eye/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Point the camera looks at. Must differ from eye."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "azimuthsDeg": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "description": "One view per angle, all from the same eye. 0 = the eye→target direction; positive turns clockwise seen from above."
+        },
+        "viewName": {
+          "type": "string",
+          "description": "Base name. With azimuthsDeg each view gets ' - {az}deg'. Applied exactly to every view or the call fails and no view is created (invalid_chars 400 / name_collision 409)."
+        },
+        "viewTemplateId": {
+          "type": "integer"
+        },
+        "detailLevel": {
+          "type": "string",
+          "enum": [
+            "coarse",
+            "medium",
+            "fine"
+          ]
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "eye",
+        "target"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create perspective view",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_perspective_view"
+  },
+  {
+    "name": "revit_create_schedule",
+    "title": "Create schedule",
+    "description": "Create a ViewSchedule for a category, optionally adding field columns. A requested name is applied exactly or the call fails and nothing is created.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "BuiltInCategory, e.g. 'OST_Walls'."
+        },
+        "name": {
+          "type": "string",
+          "description": "Schedule name. Revit forbids  : { } [ ] | ; < > ? ~ ` -> invalid_chars (400); an existing schedule with this name -> name_collision (409)."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parameter names to add as schedule columns. Names matching no schedulable field come back in skippedFields."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create schedule",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_schedule"
+  },
+  {
+    "name": "revit_tag_element",
+    "title": "Tag element",
+    "description": "Place a tag on an element in the active view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "elementId": {
+          "type": "integer"
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "addLeader": {
+          "type": "boolean"
+        },
+        "viewId": {
+          "type": "integer"
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "elementId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Tag element",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "tag_element"
+  },
+  {
+    "name": "revit_create_text_note",
+    "title": "Create text note",
+    "description": "Create a TextNote in a view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "viewId": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "number",
+          "description": "Text wrap width, default 0.5 feet."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "text",
+        "location"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create text note",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_text_note"
+  },
+  {
+    "name": "revit_tag_all_in_view",
+    "title": "Tag all in view",
+    "description": "Tag all (untagged) elements of a category in a view — mirrors Revit's 'Tag All Not Tagged'. Returns tagged/skipped/failed counts.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "Category display name, e.g. 'Doors', 'Windows', 'Rooms'."
+        },
+        "viewId": {
+          "type": "integer",
+          "description": "Target view. Defaults to active view."
+        },
+        "leader": {
+          "type": "boolean",
+          "description": "Add leader line to each tag. Default false."
+        },
+        "skipTagged": {
+          "type": "boolean",
+          "description": "Skip elements that already have a tag. Default true."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Tag all in view",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "tag_all_in_view"
+  },
+  {
+    "name": "revit_create_aligned_dimension",
+    "title": "Create aligned dimension",
+    "description": "Create an aligned dimension chain between two or more element references in a view. Supports Grids, Walls (centreline or face), ReferencePlanes, columns, beams, and FamilyInstances. Wall side: 'auto'/'centre' = wall centreline (default), 'exterior'/'interior' = outer/inner face, 'core' = core centre. The dimension line must cross all references and they must be visible in the target view. NOT usable in a 3D view: Revit never draws a dimension there, locked or not, though the API reports success. Returns value in FEET plus valueMetres.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elementId": {
+                "type": "integer",
+                "description": "ElementId of the grid, wall, column, beam, or other element to dimension to."
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "exterior",
+                  "interior",
+                  "centre",
+                  "core"
+                ],
+                "description": "For walls: which face/centreline to use. 'auto'/'centre' = overall centreline. 'exterior'/'interior' = outer/inner face. 'core' = core centre. Ignored for non-wall elements."
+              }
+            },
+            "required": [
+              "elementId"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "description": "At least 2 element references to dimension between."
+        },
+        "line": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "description": "Start point of the dimension line. Must lie on the opposite side of the references from end."
+            },
+            "end": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "$ref": "#/properties/line/properties/start/properties/x"
+                },
+                "y": {
+                  "$ref": "#/properties/line/properties/start/properties/y"
+                },
+                "z": {
+                  "$ref": "#/properties/line/properties/start/properties/z"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false,
+              "description": "End point of the dimension line. The line must cross all references."
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ],
+          "additionalProperties": false,
+          "description": "Position and direction of the dimension witness line. Must be perpendicular to the elements being dimensioned and cross all references."
+        },
+        "viewId": {
+          "type": "integer",
+          "description": "Target view. Defaults to active view. All references must be visible in this view."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "references",
+        "line"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create aligned dimension",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_aligned_dimension"
+  },
+  {
+    "name": "revit_get_tags_in_view",
+    "title": "Get tags in view",
+    "description": "List all IndependentTag elements in a view. Optionally filter by tagged element category.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer",
+          "description": "Target view. Defaults to active view."
+        },
+        "category": {
+          "type": "string",
+          "description": "Filter by tagged element category name, e.g. 'Doors'."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get tags in view",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_tags_in_view"
+  },
+  {
+    "name": "revit_get_schedule_data",
+    "title": "Get schedule data",
+    "description": "Read the rendered cell data of a ViewSchedule (text exactly as shown — calculated fields, units, formatting applied). The first row is normally the column headers. Paginated by row: returns totalRows, totalColumns, hasMore, nextOffset; page large schedules with offset.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scheduleId": {
+          "type": "integer",
+          "description": "ElementId of the ViewSchedule (from revit_get_views)."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Rows per page. Default 100."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "First body row to return. Default 0. nextOffset of the previous page continues it."
+        }
+      },
+      "required": [
+        "scheduleId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get schedule data",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_schedule_data"
+  },
+  {
+    "name": "revit_get_doors",
+    "title": "Get doors",
+    "description": "All placed doors with nominal width (m), plan location (world XY, m), level, and door swing geometry: facingX/Y (FacingOrientation — the normal / pull-swing side), handX/Y (HandOrientation — along the wall), and facingFlipped/handFlipped: the geometry for egress, maneuvering-clearance and door-swing checks. Orientation is geometry, not a parameter, so revit_find_elements does not return it; door parameters (FireRating, Mark, type name, Width) come from revit_find_elements, the rooms a door connects from revit_get_element_rooms.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "title": "Get doors",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_doors"
+  },
+  {
+    "name": "revit_load_family",
+    "title": "Load family",
+    "description": "Load a family (.rfa) from disk into the project. Returns the family id and its types.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filePath": {
+          "type": "string",
+          "description": "Absolute path to a .rfa file."
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "Overwrite the family (and its parameter values) if already loaded. Default true."
+        }
+      },
+      "required": [
+        "filePath"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Load family",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "load_family"
+  },
+  {
+    "name": "revit_duplicate_family_type",
+    "title": "Duplicate family type",
+    "description": "Duplicate a family type (FamilySymbol) under a new name. revit_set_parameter can then edit the new type by the returned typeId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sourceTypeId": {
+          "type": "integer",
+          "description": "ElementId of the FamilySymbol to copy."
+        },
+        "newName": {
+          "type": "string",
+          "description": "Name for the new type (unique within the family)."
+        }
+      },
+      "required": [
+        "sourceTypeId",
+        "newName"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Duplicate family type",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "duplicate_family_type"
+  },
+  {
+    "name": "revit_create_detail_line",
+    "title": "Create detail line",
+    "description": "Create a view-specific detail line in a 2D view (plan/section/elevation/drafting/detail). Endpoints are projected onto the view plane.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Start point."
+        },
+        "end": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/start/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/start/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/start/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "End point."
+        },
+        "viewId": {
+          "type": "integer",
+          "description": "Target 2D view. Defaults to active view."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "r": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "g": {
+              "$ref": "#/properties/color/properties/r"
+            },
+            "b": {
+              "$ref": "#/properties/color/properties/r"
+            }
+          },
+          "required": [
+            "r",
+            "g",
+            "b"
+          ],
+          "additionalProperties": false,
+          "description": "Projection line color override. Omit to use the view's default line style."
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "Projection line weight override (Revit pen number 1-16). Independent of color."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create detail line",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_detail_line"
+  },
+  {
+    "name": "revit_create_filled_region",
+    "title": "Create filled region",
+    "description": "Create a filled region (2D annotation) from a closed boundary in a 2D view. Points are projected onto the view plane and the loop is closed automatically.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "boundary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 3,
+          "description": "Boundary points in order (at least 3)."
+        },
+        "filledRegionTypeId": {
+          "type": "integer",
+          "description": "FilledRegionType id. Defaults to the first available."
+        },
+        "viewId": {
+          "type": "integer",
+          "description": "Target 2D view. Defaults to active view."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "boundary"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Create filled region",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "create_filled_region"
+  },
+  {
+    "name": "revit_set_parameter",
+    "title": "Set parameter",
+    "description": "Set a parameter on an element. Given the id of a type, it changes every instance of that type. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun. Returns before/after diff. For numeric (Double) parameters with measurable units, units converts the value; the default 'internal' means raw Revit feet.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "parameterName": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet",
+            "square_meters",
+            "square_feet",
+            "cubic_meters",
+            "cubic_feet",
+            "internal"
+          ],
+          "description": "Unit for numeric double parameters. Length: 'meters'/'feet'. Area: 'square_meters'/'square_feet'. Volume: 'cubic_meters'/'cubic_feet'. Default 'internal' (raw Revit feet)."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "id",
+        "parameterName",
+        "value"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Set parameter",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "set_parameter"
+  },
+  {
+    "name": "revit_set_parameter_batch",
+    "title": "Set parameter batch",
+    "description": "Set the same parameter on multiple elements. An id of a type changes every instance of that type. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun. Returns changeSummary + partialFailure flag. Set atomic:true for all-or-nothing (any failure rolls back the whole call); default is best-effort.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "parameterName": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet",
+            "square_meters",
+            "square_feet",
+            "cubic_meters",
+            "cubic_feet",
+            "internal"
+          ],
+          "description": "Unit for numeric double parameters. Length: 'meters'/'feet'. Area: 'square_meters'/'square_feet'. Volume: 'cubic_meters'/'cubic_feet'. Default 'internal'."
+        },
+        "atomic": {
+          "type": "boolean",
+          "description": "All-or-nothing. If true, any element failure rolls back the entire batch. Default false (best-effort)."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids",
+        "parameterName",
+        "value"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Set parameter batch",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "set_parameter_batch"
+  },
+  {
+    "name": "revit_update_where",
+    "title": "Update where",
+    "description": "Set one parameter on EVERY element matching where-conditions, then re-read each written value to confirm it actually took. Selection is by condition, not by id list, so no find-then-write round trip. atomic defaults to TRUE: if any element fails read-back verification the whole call rolls back. A dryRun previews the matched count and before/after values without touching the model. A type parameter also changes the instances of that type that did not match. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "BuiltInCategory name, e.g. 'OST_Doors'."
+        },
+        "where": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "parameter": {
+                "type": "string",
+                "description": "Parameter name. Resolved on the instance first, then on the element's Type."
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "neq",
+                  "contains",
+                  "starts_with",
+                  "ends_with",
+                  "regex",
+                  "not_regex",
+                  "gt",
+                  "lt",
+                  "gte",
+                  "lte",
+                  "is_empty",
+                  "not_empty"
+                ],
+                "description": "Default 'eq'. Text compares use the display value; gt/lt/gte/lte use the raw number."
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Omit for is_empty / not_empty."
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "instance",
+                  "type"
+                ],
+                "description": "Where to read the parameter. Default 'auto' = instance, then Type."
+              }
+            },
+            "required": [
+              "parameter"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Conditions ANDed together. Omit to match the whole category."
+        },
+        "set": {
+          "type": "object",
+          "properties": {
+            "parameter": {
+              "type": "string",
+              "description": "Parameter to write."
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "units": {
+              "type": "string",
+              "enum": [
+                "meters",
+                "feet",
+                "square_meters",
+                "square_feet",
+                "cubic_meters",
+                "cubic_feet",
+                "internal"
+              ],
+              "description": "Unit for numeric double parameters. Default 'internal'."
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "instance",
+                "type"
+              ],
+              "description": "Write on the instance or on the element's Type. Default 'auto'."
+            }
+          },
+          "required": [
+            "parameter",
+            "value"
+          ],
+          "additionalProperties": false,
+          "description": "The write applied to every matched element."
+        },
+        "atomic": {
+          "type": "boolean",
+          "description": "All-or-nothing. Default TRUE — any failed verification rolls the whole call back."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "category",
+        "set"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Update where",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "update_where"
+  },
+  {
+    "name": "revit_import_parameters",
+    "title": "Import parameters",
+    "description": "Spreadsheet-shaped import: each row sets ONE parameter on ONE element, so different rows may target different elements AND different parameters; revit_set_parameter_batch writes one parameter to many elements. Every row runs inside one Revit transaction, so the whole import is a single undo step. A row whose elementId is a type changes every instance of that type. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "elementId": {
+                "type": "integer"
+              },
+              "parameterName": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "units": {
+                "type": "string",
+                "enum": [
+                  "meters",
+                  "feet",
+                  "square_meters",
+                  "square_feet",
+                  "cubic_meters",
+                  "cubic_feet",
+                  "internal"
+                ],
+                "description": "Unit for numeric double parameters. Default 'internal'."
+              }
+            },
+            "required": [
+              "elementId",
+              "parameterName",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "One entry per (element, parameter, value) — typically one spreadsheet row each."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Import parameters",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "import_parameters"
+  },
+  {
+    "name": "revit_rename_element",
+    "title": "Rename element",
+    "description": "Rename an element — supports Family, FamilySymbol (type name), and any other element. For Family/FamilySymbol uses direct property setter; validates system families, illegal chars, and name collisions. Returns before/after diff with instancesAffected count.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Rename element",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "rename_element"
+  },
+  {
+    "name": "revit_move_element",
+    "title": "Move element",
+    "description": "Translate an element by a vector. Hosted and joined elements can move or change shape with it. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun. Returns before/after position.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "translation": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "id",
+        "translation"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Move element",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "move_element"
+  },
+  {
+    "name": "revit_rotate_element",
+    "title": "Rotate element",
+    "description": "Rotate an element around a vertical axis. Hosted and joined elements can move or change shape with it. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "center": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "angleDeg": {
+          "type": "number",
+          "description": "Rotation in degrees, counter-clockwise."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "id",
+        "center",
+        "angleDeg"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Rotate element",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "rotate_element"
+  },
+  {
+    "name": "revit_copy_element",
+    "title": "Copy element",
+    "description": "Copy elements by a translation vector.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "translation": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids",
+        "translation"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Copy element",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "copy_element"
+  },
+  {
+    "name": "revit_mirror_element",
+    "title": "Mirror element",
+    "description": "Mirror elements across a plane.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "origin": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "normal": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "$ref": "#/properties/origin/properties/x"
+            },
+            "y": {
+              "$ref": "#/properties/origin/properties/y"
+            },
+            "z": {
+              "$ref": "#/properties/origin/properties/z"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Normal of the mirror plane."
+        },
+        "copy": {
+          "type": "boolean",
+          "description": "Default true = copy+mirror; false = move."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids",
+        "origin",
+        "normal"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Mirror element",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "mirror_element"
+  },
+  {
+    "name": "revit_array_linear",
+    "title": "Array linear",
+    "description": "Copy elements N times along a vector (linear array).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "spacing": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "description": "Translation per copy."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet"
+          ],
+          "description": "Units. Default 'meters'."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids",
+        "count",
+        "spacing"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Array linear",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "array_linear"
+  },
+  {
+    "name": "revit_delete_elements",
+    "title": "Delete elements",
+    "description": "Delete elements by id. Revit also deletes what depends on them: deleting a wall deletes the doors and windows it hosts. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun. All-or-nothing: an id that does not exist fails the call with not_found (404) naming it, and nothing is deleted. Returns changeSummary.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "confirmToken": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Only when the add-in runs with deleteSideEffects 'confirm' (a confirmation_required error says so): the data.confirmToken from that error or from a dryRun of the same delete."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Delete elements",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "delete_elements"
+  },
+  {
+    "name": "revit_group_elements",
+    "title": "Group elements",
+    "description": "Group elements together.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "name": {
+          "type": "string",
+          "description": "Group type name. Applied exactly or the call fails and nothing is grouped: forbidden character -> invalid_chars (400), existing group type name -> name_collision (409)."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Group elements",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "group_elements"
+  },
+  {
+    "name": "revit_ungroup_elements",
+    "title": "Ungroup elements",
+    "description": "Ungroup a Group, returning its member ids.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "groupId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Ungroup elements",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "ungroup_elements"
+  },
+  {
+    "name": "revit_open_view",
+    "title": "Open view",
+    "description": "Switch the active view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "viewId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Open view",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "open_view"
+  },
+  {
+    "name": "revit_set_view_detail_level",
+    "title": "Set view detail level",
+    "description": "Set detail level: Coarse, Medium, or Fine.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer"
+        },
+        "detailLevel": {
+          "type": "string",
+          "enum": [
+            "Coarse",
+            "Medium",
+            "Fine"
+          ]
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "detailLevel"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Set view detail level",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "set_view_detail_level"
+  },
+  {
+    "name": "revit_hide_elements_in_view",
+    "title": "Hide elements in view",
+    "description": "Hide elements in a view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "viewId": {
+          "type": "integer"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Hide elements in view",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "hide_elements_in_view"
+  },
+  {
+    "name": "revit_unhide_elements_in_view",
+    "title": "Unhide elements in view",
+    "description": "Unhide elements in a view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "viewId": {
+          "type": "integer"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Unhide elements in view",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "unhide_elements_in_view"
+  },
+  {
+    "name": "revit_isolate_elements_in_view",
+    "title": "Isolate elements in view",
+    "description": "Temporarily isolate HOST elements in a view (cyan 'Isolate Element' mode). Pass reset=true to clear. NOTE: host-document elements only — cannot keep individual linked-file elements (isolating host hides the whole link). revit_set_section_box crops host and linked geometry together.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        },
+        "viewId": {
+          "type": "integer"
+        },
+        "reset": {
+          "type": "boolean",
+          "description": "Clear the temporary hide/isolate state instead of isolating. Default false."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Isolate elements in view",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "command": "isolate_elements_in_view"
+  },
+  {
+    "name": "revit_duplicate_view",
+    "title": "Duplicate view",
+    "description": "Duplicate a view (preserving its template, filters, and overrides). Returns the new view id. For example, a throwaway copy of a filtered view to section-box.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer",
+          "description": "Source view to duplicate."
+        },
+        "duplicateOption": {
+          "type": "string",
+          "enum": [
+            "Duplicate",
+            "WithDetailing",
+            "AsDependent"
+          ],
+          "description": "Duplicate mode. Default 'Duplicate'."
+        },
+        "newName": {
+          "type": "string",
+          "description": "Name for the new view. Applied exactly or the call fails and no copy is created: forbidden character -> invalid_chars (400), same name as a view of this type -> name_collision (409)."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "viewId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Duplicate view",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "duplicate_view"
+  },
+  {
+    "name": "revit_set_section_box",
+    "title": "Set section box",
+    "description": "Set or clear the section box of a 3D view, cropping it to a bounding region. Crops ALL geometry including linked files — the reliable way to isolate a clearance region spanning host + linked MEP. Provide min/max corners (default units 'feet', matching get_linked_elements bboxes); enable=false deactivates the box.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer",
+          "description": "3D view id. Defaults to active view; must be a View3D."
+        },
+        "min": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false,
+          "description": "Lower corner {x,y,z}. Required unless enable=false."
+        },
+        "max": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false,
+          "description": "Upper corner {x,y,z}. Required unless enable=false."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "feet",
+            "mm",
+            "meters"
+          ],
+          "description": "Units of min/max. Default 'feet'."
+        },
+        "paddingMm": {
+          "type": "number",
+          "description": "Expand the box outward on all sides, in mm. Default 0."
+        },
+        "enable": {
+          "type": "boolean",
+          "description": "false deactivates the section box. Default true."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Set section box",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "set_section_box"
+  },
+  {
+    "name": "revit_select_elements",
+    "title": "Select elements",
+    "description": "Set the selection in Revit UI.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Select elements",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "select_elements"
+  },
+  {
+    "name": "revit_zoom_to_elements",
+    "title": "Zoom to elements",
+    "description": "Zoom/pan the active view to show elements.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Array of ElementId values."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Zoom to elements",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "zoom_to_elements"
+  },
+  {
+    "name": "revit_apply_view_filter",
+    "title": "Apply view filter",
+    "description": "Create a parameter filter rule and apply to a view with optional color override.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer"
+        },
+        "filterName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "parameterName": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "Equality match value."
+        },
+        "colorRGB": {
+          "type": "object",
+          "properties": {
+            "r": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "g": {
+              "$ref": "#/properties/colorRGB/properties/r"
+            },
+            "b": {
+              "$ref": "#/properties/colorRGB/properties/r"
+            }
+          },
+          "required": [
+            "r",
+            "g",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "False = hide matching elements."
+        },
+        "reuseExisting": {
+          "type": "boolean",
+          "description": "Reuse filter if a filter with this name already exists. Default false."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "filterName",
+        "category",
+        "parameterName",
+        "value"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Apply view filter",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "apply_view_filter"
+  },
+  {
+    "name": "revit_color_override_by_param",
+    "title": "Color override by param",
+    "description": "Color-code elements in a view by a parameter value.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer"
+        },
+        "category": {
+          "type": "string"
+        },
+        "parameterName": {
+          "type": "string"
+        },
+        "colorMap": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "r": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "g": {
+                "$ref": "#/properties/colorMap/additionalProperties/properties/r"
+              },
+              "b": {
+                "$ref": "#/properties/colorMap/additionalProperties/properties/r"
+              }
+            },
+            "required": [
+              "r",
+              "g",
+              "b"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Map of parameter value → RGB color. E.g. {\"Fire Rated\": {r:255,g:0,b:0}}"
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "category",
+        "parameterName",
+        "colorMap"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Color override by param",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "color_override_by_param"
+  },
+  {
+    "name": "revit_override_element_graphics",
+    "title": "Override element graphics",
+    "description": "Apply per-element color and fill overrides to specific elements in a view. For example, red for clashing furniture or gray for doors. reset=true clears the overrides. Works on any element type in any view.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer",
+          "description": "ElementId of the view to override in."
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "Element IDs to override."
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "r": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "g": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "b": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "required": [
+            "r",
+            "g",
+            "b"
+          ],
+          "additionalProperties": false,
+          "description": "RGB color. Default red (255,0,0)."
+        },
+        "transparency": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Surface transparency 0–100%. Default 0."
+        },
+        "reset": {
+          "type": "boolean",
+          "description": "If true, clear all overrides for the given elements. Default false."
+        }
+      },
+      "required": [
+        "viewId",
+        "elementIds"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Override element graphics",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "override_element_graphics"
+  },
+  {
+    "name": "revit_check_clearance",
+    "title": "Check clearance",
+    "description": "Detect hard clashes or clearance violations between two element sets (host or linked files). axis='bbox' (default): inflates setA bounding boxes by clearanceMm in all directions, for omnidirectional proximity checks (e.g. a 1 m clear zone around a door). axis='Z': fires a vertical ReferenceIntersector raycast from each setA element and automatically finds the nearest setB element directly below or above it; reports the actual measured clearance; direction='below' looks down (duct→floor below), 'above' up (duct→ceiling above). With axis='Z', setB can be just a category filter: the raycast finds the nearest hit itself, so setB elements need not be listed first. clearanceMm=0 + axis='bbox' → hard clash only. Example: setA = HVAC ducts (host), setB = floors in Arch link, axis='Z', direction='below', clearanceMm=2400.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "setA": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": [
+                "host",
+                "link"
+              ],
+              "default": "host",
+              "description": "'host' = current model, 'link' = a linked RVT file."
+            },
+            "linkId": {
+              "type": "integer",
+              "description": "Required when source='link'. ElementId of the RevitLinkInstance."
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "BuiltInCategory names to include, e.g. ['OST_DuctCurves', 'OST_PipeCurves']. Empty = all element types."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "description": "Max elements to load from this set. Default 500."
+            },
+            "scopeId": {
+              "type": "integer",
+              "description": "ElementId of any spatial container — MEP Space (revit_list_spaces), Room (revit_list_rooms), Floor, equipment, or any element with a bounding box. Only elements whose centroid falls inside that element's bbox are included. Omit to check all elements of the category in the model."
+            }
+          },
+          "additionalProperties": false
+        },
+        "setB": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "$ref": "#/properties/setA/properties/source"
+            },
+            "linkId": {
+              "$ref": "#/properties/setA/properties/linkId"
+            },
+            "categories": {
+              "$ref": "#/properties/setA/properties/categories"
+            },
+            "limit": {
+              "$ref": "#/properties/setA/properties/limit"
+            },
+            "scopeId": {
+              "$ref": "#/properties/setA/properties/scopeId"
+            }
+          },
+          "additionalProperties": false
+        },
+        "axis": {
+          "type": "string",
+          "enum": [
+            "bbox",
+            "Z"
+          ],
+          "description": "Clearance axis. 'bbox'=inflate AABB (default). 'Z'=vertical raycast (accurate, requires a 3D view)."
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "below",
+            "above"
+          ],
+          "description": "Ray direction for axis=Z. 'below'=cast downward from setA bottom (MEP→floor). 'above'=cast upward from setA top (MEP→ceiling). Default 'below'."
+        },
+        "viewId": {
+          "type": "integer",
+          "description": "ElementId of a 3D view for axis=Z raycast. Uses active view if omitted."
+        },
+        "clearanceMm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Clearance threshold in mm. Violations reported when measured distance < clearanceMm. Default 0."
+        },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "axis=Z only: number of points sampled along each element's centreline (LocationCurve). Default 3 (start/mid/end). Increase to 5 for long sloped elements spanning multiple floor slabs."
+        },
+        "maxResults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000,
+          "description": "Clash pairs cap. Default 200."
+        }
+      },
+      "required": [
+        "setA",
+        "setB"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Check clearance",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "check_clearance"
+  },
+  {
+    "name": "revit_get_view_image",
+    "title": "Get view image",
+    "description": "Export a Revit view to PNG and return it as an image. Omit viewId to capture the active view. Useful for visual coordination review — capture a section or 3D view showing potential clashes. Returns width/height alongside the image.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer",
+          "description": "ElementId of the view to export. Omit for active view."
+        },
+        "pixelSize": {
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 4096,
+          "description": "Image WIDTH in pixels; height follows the view's aspect ratio. Default 512. This is the parameter that changes resolution."
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 36,
+          "maximum": 300,
+          "description": "Print DPI metadata only (snaps to 72/150/300, default 72) — it does NOT change the pixel dimensions; pixelSize does."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get view image",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_view_image"
+  },
+  {
+    "name": "revit_change_element_type",
+    "title": "Change element type",
+    "description": "Swap the type of an element (e.g. change a wall from 'Generic - 200mm' to 'Generic - 300mm', or change a door family symbol). Valid typeId values come from revit_list_family_types or revit_list_wall_types. Returns old and new type info.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "ElementId of the element to change."
+        },
+        "typeId": {
+          "type": "integer",
+          "description": "ElementId of the target type (WallType, FloorType, FamilySymbol, …)."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "id",
+        "typeId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Change element type",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "change_element_type"
+  },
+  {
+    "name": "revit_apply_view_template",
+    "title": "Apply view template",
+    "description": "Apply or remove a view template from a view. Provide templateId (ElementId) or templateName; omit both (or pass templateId=-1) to remove the current template. Template ids come from revit_list_view_templates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer",
+          "description": "ElementId of the view to modify."
+        },
+        "templateId": {
+          "type": "integer",
+          "description": "ElementId of the view template. Pass -1 to remove."
+        },
+        "templateName": {
+          "type": "string",
+          "description": "Template name (case-insensitive). Alternative to templateId."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "viewId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Apply view template",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "apply_view_template"
+  },
+  {
+    "name": "revit_copy_parameters",
+    "title": "Copy parameters",
+    "description": "Copy parameter values from a source element to one or more target elements. Only writable parameters with matching storage types on both elements are copied. Useful for stamping Mark, Comments, or custom instance parameters across many elements at once.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "integer",
+          "description": "ElementId of the source element."
+        },
+        "targetIds": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "ElementIds of target elements."
+        },
+        "parameterNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parameter names to copy. Omit to copy all writable parameters found on both elements."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "sourceId",
+        "targetIds"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Copy parameters",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "copy_parameters"
+  },
+  {
+    "name": "revit_get_element_rooms",
+    "title": "Get element rooms",
+    "description": "Get room containment for one or more family instances (doors, windows, furniture, fixtures, etc.). Returns room / fromRoom / toRoom — each { id, name, number } or null. Uses the Revit API's phase-dependent FamilyInstance.get_Room/get_FromRoom/get_ToRoom, NOT centroid-in-bbox — authoritative for wall-hosted elements (doors/windows) whose centroid lies inside the wall between two rooms. fromRoom + toRoom apply to boundary connectors (OST_Doors, OST_Windows). room applies to point-located elements (OST_Furniture, OST_PlumbingFixtures, OST_LightingFixtures, etc.). Non-family-instance elements return null for all fields. Room ids and names come from revit_list_rooms.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "description": "ElementIds to query. 1–N elements per call."
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Get element rooms",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "command": "get_element_rooms"
+  },
+  {
+    "name": "revit_configure_schedule",
+    "title": "Configure schedule",
+    "description": "Add filters, sort fields, and grouping to an existing ViewSchedule, and optionally export it to CSV. Works on a schedule that exists already (revit_create_schedule makes one); schedule ids come from revit_get_views or revit_list_sheets.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scheduleId": {
+          "type": "integer",
+          "description": "ElementId of the ViewSchedule."
+        },
+        "clearFilters": {
+          "type": "boolean",
+          "description": "Remove all existing filters before adding new ones. Default false."
+        },
+        "clearSortFields": {
+          "type": "boolean",
+          "description": "Remove all existing sort/group fields before adding new ones. Default false."
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "description": "Schedule field name (e.g. 'Area', 'Level', 'Mark')."
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "equals",
+                  "not_equals",
+                  "greater",
+                  "greater_equal",
+                  "less",
+                  "less_equal",
+                  "contains",
+                  "not_contains",
+                  "begins_with",
+                  "ends_with",
+                  "has_value",
+                  "has_no_value"
+                ],
+                "description": "Filter operator. Default 'equals'."
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "description": "Filter value (not used for has_value / has_no_value). Numeric fields take a number in Revit internal units (feet for length) — 900 mm is 2.9527559055118114. A numeric string is accepted too and parsed with invariant culture."
+              }
+            },
+            "required": [
+              "field"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Filters to add to the schedule."
+        },
+        "sortFields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "description": "Schedule field name to sort/group by."
+              },
+              "ascending": {
+                "type": "boolean",
+                "description": "Sort ascending. Default true."
+              },
+              "groupBy": {
+                "type": "boolean",
+                "description": "Add a group header row for each distinct value. Default false."
+              }
+            },
+            "required": [
+              "field"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Sort and group fields to add."
+        },
+        "exportCsv": {
+          "type": "boolean",
+          "description": "Export the schedule to CSV and include the content in the response."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "scheduleId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Configure schedule",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "configure_schedule"
+  },
+  {
+    "name": "revit_set_level_elevation",
+    "title": "Set level elevation",
+    "description": "Change the elevation of a Level element. All hosted elements (floors, ceilings, MEP) move with it. data.alsoAffected lists the other 3D elements affected, by category with id, mark and type, also on a dryRun. Level ids come from revit_list_levels.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "ElementId of the Level."
+        },
+        "elevation": {
+          "type": "number",
+          "description": "New elevation value."
+        },
+        "units": {
+          "type": "string",
+          "enum": [
+            "meters",
+            "feet",
+            "mm",
+            "internal"
+          ],
+          "description": "Units for the elevation value. Default 'meters'. 'internal' = Revit internal feet."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "id",
+        "elevation"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Set level elevation",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "set_level_elevation"
+  },
+  {
+    "name": "revit_export_ifc",
+    "title": "Export IFC",
+    "description": "Export the active document to an IFC file without touching the model. Revit exports only the rooms of one phase (the view's, else the last): a non-zero roomsInOtherPhases in the result means rooms are missing from the file. Returns sizeBytes, exportMs and any dialogs. A large model takes minutes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "outputPath": {
+          "type": "string",
+          "description": "Absolute target .ifc path; its folder must exist."
+        },
+        "ifcVersion": {
+          "type": "string",
+          "description": "Name of Revit's IFCVersion, e.g. IFC4, IFC2x3, IFC4x3. Default IFC4."
+        },
+        "viewId": {
+          "type": "integer",
+          "description": "Export what this view shows. Omit for the whole model."
+        },
+        "exportBaseQuantities": {
+          "type": "boolean",
+          "description": "Default true."
+        },
+        "spaceBoundaryLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Default 1."
+        },
+        "wallAndColumnSplitting": {
+          "type": "boolean",
+          "description": "Default false."
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "Replace an existing file. Default true."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "outputPath"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Export IFC",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "export_ifc"
+  },
+  {
+    "name": "revit_export_view_pdf",
+    "title": "Export view PDF",
+    "description": "Export a view or sheet to a PDF file on disk. Returns the output file path and size. View and sheet ids come from revit_get_views or revit_list_sheets.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "integer",
+          "description": "ElementId of the view or sheet. Defaults to the active view."
+        },
+        "outputFolder": {
+          "type": "string",
+          "description": "Folder path for the PDF. Defaults to Documents folder."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "File name without extension. Defaults to view name + timestamp."
+        },
+        "rasterQuality": {
+          "type": "string",
+          "enum": [
+            "Low",
+            "Medium",
+            "High",
+            "Presentation"
+          ],
+          "description": "Raster image quality. Default 'Medium'."
+        },
+        "colorMode": {
+          "type": "string",
+          "enum": [
+            "Color",
+            "Grayscale",
+            "BlackLine"
+          ],
+          "description": "Color mode. Default 'Color'."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Export view PDF",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "command": "export_view_pdf"
+  },
+  {
+    "name": "revit_batch",
+    "title": "Batch",
+    "description": "Run multiple commands inside ONE Revit Transaction. All steps = one undo entry. Each step: { command, params }. Supports dryRun for preview. Steps that delete, move or set parameters each carry their own data.alsoAffected.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "stopOnError": {
+          "type": "boolean",
+          "description": "Default true: rollback on first failure."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Preview mode: execute but rollback — model is not modified. Default false."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "command"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "approvalToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Only when the add-in runs with mutationMode 'preview_required' (an approval_required error says so): the approvalToken returned by a dryRun of this exact call. Single-use, expires after 5 minutes."
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Batch",
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "revit_recipe_model_health_triage",
+    "title": "Recipe: model health triage",
+    "description": "Workflow recipe (read-only): runs a model-health scan and returns a prioritized, actionable triage list — each issue with its severity and a recommended fix. Composes revit_get_model_health, which returns the raw metrics without the fixes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deep": {
+          "type": "boolean",
+          "description": "Include the purge scan (slower). Default false."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Recipe: model health triage",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "revit_recipe_clash_review",
+    "title": "Recipe: clash review",
+    "description": "Workflow recipe (read-only): runs a coordination clash sweep across multiple element-set pairs (host vs host, or host vs LINKED RVT) and returns a consolidated, prioritized clash report — hard clashes first, then clearance violations by smallest gap, counted per pair. Each pair is a check_clearance input; a link is addressed by setB.source='link' + linkId (from revit_get_linked_files). Composes check_clearance.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Human label for this pair, e.g. 'Ducts × Struct link'."
+              },
+              "setA": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "host",
+                      "link"
+                    ],
+                    "default": "host",
+                    "description": "'host' = current model, 'link' = a linked RVT file."
+                  },
+                  "linkId": {
+                    "type": "integer",
+                    "description": "Required when source='link'. ElementId of the RevitLinkInstance."
+                  },
+                  "categories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "BuiltInCategory names to include, e.g. ['OST_DuctCurves', 'OST_PipeCurves']. Empty = all element types."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2000,
+                    "description": "Max elements to load from this set. Default 500."
+                  },
+                  "scopeId": {
+                    "type": "integer",
+                    "description": "ElementId of any spatial container — MEP Space (revit_list_spaces), Room (revit_list_rooms), Floor, equipment, or any element with a bounding box. Only elements whose centroid falls inside that element's bbox are included. Omit to check all elements of the category in the model."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "setB": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "$ref": "#/properties/pairs/items/properties/setA/properties/source"
+                  },
+                  "linkId": {
+                    "$ref": "#/properties/pairs/items/properties/setA/properties/linkId"
+                  },
+                  "categories": {
+                    "$ref": "#/properties/pairs/items/properties/setA/properties/categories"
+                  },
+                  "limit": {
+                    "$ref": "#/properties/pairs/items/properties/setA/properties/limit"
+                  },
+                  "scopeId": {
+                    "$ref": "#/properties/pairs/items/properties/setA/properties/scopeId"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "axis": {
+                "type": "string",
+                "enum": [
+                  "bbox",
+                  "Z"
+                ]
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "below",
+                  "above"
+                ]
+              },
+              "clearanceMm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "viewId": {
+                "type": "integer"
+              },
+              "sampleCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "maxResults": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2000
+              }
+            },
+            "required": [
+              "setA",
+              "setB"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "Coordination matrix: each entry is a labelled check_clearance pair."
+        }
+      },
+      "required": [
+        "pairs"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Recipe: clash review",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "revit_recipe_documentation_audit",
+    "title": "Recipe: documentation audit",
+    "description": "Workflow recipe (read-only): checks documentation readiness in one call — sheets without viewports or title blocks, views not on sheets, and the model-health grade. Composes get_model_health and list_sheets.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deep": {
+          "type": "boolean",
+          "description": "Include the purge scan in the health check (slower). Default false."
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Recipe: documentation audit",
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  }
+]
