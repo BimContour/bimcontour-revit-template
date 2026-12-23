@@ -6,4 +6,6 @@ Keep one add-in manifest in `BimContour.Revit.Host`. The host loads `IBimContour
 
 Use `BimContour.Revit.Ui` for window, theme, table and help behavior. Use Nice3point Toolkit and Extensions for Revit integration where applicable. `*.Core` projects remain independent of the Revit API. Centralize NuGet versions in `Directory.Packages.props`.
 
-Keep production modules and installer release automation in [bimcontour-plugins](https://github.com/BimContour/bimcontour-plugins). Verify compatibility before updating its submodule pointer.
+Keep production modules and installer release automation in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). Verify compatibility before updating its submodule pointer.
+
+Write repository documentation and commit messages in English. Keep localized in-app help consistent with the application's language.
