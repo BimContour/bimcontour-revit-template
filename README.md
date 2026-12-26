@@ -10,7 +10,7 @@ Use `src/BimContour.Revit.Sample` as a starting point for a module. Give the mod
 
 ## Consume the platform
 
-The production modules and installer are in [bimcontour-plugins](https://github.com/BimContour/bimcontour-plugins). That repository pins this repository as the `template/` Git submodule. Its solution builds the template and the modules together so the Debug payload shares one build stamp and one contract assembly.
+The production modules and installer are in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). That repository pins this repository as the `template/` Git submodule. Its solution builds the template and the modules together so the Debug payload shares one build stamp and one contract assembly.
 
 The host can import a module manifest passed as the MSBuild property `BimContourPluginManifest`. A checkout at `template/` automatically uses `BimContour.PluginModules.props` in its parent repository when the file exists. Use `$(MSBuildThisFileDirectory)` in the manifest for its project and help paths. Use a `ProjectReference` for each module and `Content` items with `LinkBase`, `CopyToOutputDirectory`, `CopyToPublishDirectory`, and `PublishDirectory` for its help pages, following the Sample entries in the host project.
 
