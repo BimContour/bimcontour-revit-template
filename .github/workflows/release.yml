@@ -1,0 +1,271 @@
+name: release
+
+# Build the standalone installer (Revit 2022-2027 add-in + MCP stdio server) and attach it to a
+# GitHub Release. Pushing a vX.Y.Z tag is the normal release path; workflow_dispatch builds main
+# and creates the tag only after every artifact has been built successfully.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without the leading v (for example 0.1.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  metadata:
+    name: Resolve release version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Validate version and tag
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            version="$INPUT_VERSION"
+            tag="v$version"
+          else
+            tag="$GITHUB_REF_NAME"
+            version="${tag#v}"
+          fi
+          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Release version must be numeric major.minor.patch, got '$version'." >&2
+            exit 1
+          fi
+          if [ "$tag" != "v$version" ]; then
+            echo "Release tag '$tag' does not match version '$version'." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building $tag ($version)"
+
+  addin:
+    name: Build add-in (Revit 20${{ matrix.revit }})
+    needs: metadata
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        revit: [22, 23, 24, 25, 26, 27]
+    env:
+      VERSION: ${{ needs.metadata.outputs.version }}
+      # The signing step is a no-op until the repository secrets are configured. Secrets cannot be
+      # referenced directly in an if expression, so they are exposed to the job as environment.
+      CODE_SIGNING_PFX_BASE64: ${{ secrets.CODE_SIGNING_PFX_BASE64 }}
+      CODE_SIGNING_PFX_PASSWORD: ${{ secrets.CODE_SIGNING_PFX_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build, seal and stage payload
+        shell: pwsh
+        run: |
+          $revit = '${{ matrix.revit }}'
+          $year = "20$revit"
+          $publish = "src/BimContour.Revit.Host/bin/Release.R$revit/publish"
+          $stage = "dist/Revit$year"
+
+          dotnet build src/BimContour.Revit.Host/BimContour.Revit.Host.csproj `
+            -c "Release.R$revit" `
+            -p:LaunchRevit=false `
+            -p:DeployAddin=false `
+            "-p:Version=$env:VERSION"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Seal each plugin module into one DLL so its private dependencies cannot collide with
+          # other add-ins in the Revit process. The script also verifies the remaining closure.
+          ./tooling/seal/seal-modules.ps1 `
+            -PublishDir "$publish/BimContour.Revit.Host" `
+            -RevitVersion $year
+
+          ./tooling/release/stage-addin.ps1 -PublishRoot $publish -StageDir $stage
+
+      - name: Sign host assembly (optional)
+        if: env.CODE_SIGNING_PFX_BASE64 != ''
+        shell: pwsh
+        run: |
+          $year = "20${{ matrix.revit }}"
+          ./tooling/signing/sign-ci.ps1 `
+            -File "dist/Revit$year/BimContour.Revit.Template/BimContour.Revit.Host.dll" `
+            -PfxBase64 $env:CODE_SIGNING_PFX_BASE64 `
+            -Password $env:CODE_SIGNING_PFX_PASSWORD
+
+      - name: Upload payload
+        uses: actions/upload-artifact@v7
+        with:
+          name: Revit20${{ matrix.revit }}
+          path: dist/Revit20${{ matrix.revit }}/
+          if-no-files-found: error
+
+  mcp-server:
+    name: Build MCP stdio server
+    needs: metadata
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish server
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          dotnet publish src/BimContour.Revit.Mcp.Server/BimContour.Revit.Mcp.Server.csproj `
+            -c Release `
+            -o dist/McpServer `
+            "-p:Version=$env:VERSION"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'dist/McpServer/BimContour.Revit.Mcp.Server.exe')) {
+            throw 'Published MCP server executable is missing.'
+          }
+
+      - name: Upload server
+        uses: actions/upload-artifact@v7
+        with:
+          name: McpServer
+          path: dist/McpServer/
+          if-no-files-found: error
+
+  installer:
+    name: Build installer
+    needs: [metadata, addin, mcp-server]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.metadata.outputs.version }}
+      CODE_SIGNING_PFX_BASE64: ${{ secrets.CODE_SIGNING_PFX_BASE64 }}
+      CODE_SIGNING_PFX_PASSWORD: ${{ secrets.CODE_SIGNING_PFX_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download per-year add-in payloads
+        uses: actions/download-artifact@v8
+        with:
+          pattern: Revit20*
+          path: installer/dist
+
+      - name: Download MCP stdio server
+        uses: actions/download-artifact@v8
+        with:
+          name: McpServer
+          path: installer/dist/McpServer
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Compile installer
+        shell: pwsh
+        working-directory: installer
+        run: |
+          iscc /Q "/DMyAppVersion=$env:VERSION" BimContour.Revit.Template.Setup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = "release/BimContour.Revit.Template.Setup-$env:VERSION.exe"
+          if (-not (Test-Path $setup)) { throw "Setup executable was not produced: $setup" }
+          Get-Item $setup | Select-Object FullName, Length
+
+      - name: Sign installer (optional)
+        if: env.CODE_SIGNING_PFX_BASE64 != ''
+        shell: pwsh
+        run: |
+          $setup = "installer/release/BimContour.Revit.Template.Setup-$env:VERSION.exe"
+          ./tooling/signing/sign-ci.ps1 `
+            -File $setup `
+            -PfxBase64 $env:CODE_SIGNING_PFX_BASE64 `
+            -Password $env:CODE_SIGNING_PFX_PASSWORD
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: installer/release/BimContour.Revit.Template.Setup-*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [metadata, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history and tags let us verify that an existing release tag points at this commit.
+          fetch-depth: 0
+
+      - name: Download installer
+        uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: artifacts
+
+      - name: Create release with installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.metadata.outputs.version }}
+          TAG: ${{ needs.metadata.outputs.tag }}
+        run: |
+          set -euo pipefail
+          installer="$(find artifacts -maxdepth 1 -type f -name 'BimContour.Revit.Template.Setup-*.exe' -print -quit)"
+          if [ -z "$installer" ]; then
+            echo "Downloaded installer artifact is missing." >&2
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; refusing to replace it." >&2
+            exit 1
+          fi
+
+          release_args=(
+            release create "$TAG" "$installer"
+            --repo "$GITHUB_REPOSITORY"
+            --title "BimContour Revit Template $VERSION"
+            --notes-file "$RUNNER_TEMP/notes.md"
+          )
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            tagged_commit="$(git rev-list -n 1 "$TAG")"
+            if [ "$tagged_commit" != "$GITHUB_SHA" ]; then
+              echo "Tag $TAG points at $tagged_commit, not at the built commit $GITHUB_SHA." >&2
+              exit 1
+            fi
+          else
+            # workflow_dispatch creates the tag only now, after the installer has been built.
+            release_args+=(--target "$GITHUB_SHA")
+          fi
+
+          sed "s/{{VERSION}}/$VERSION/g" RELEASE_NOTES.md > "$RUNNER_TEMP/notes.md"
+          gh "${release_args[@]}"
