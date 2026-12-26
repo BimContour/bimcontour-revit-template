@@ -11,7 +11,9 @@
   },
   "preferNameDirectory": true,
   "guids": [
-    "4bd718df-03f7-4875-b754-2811bf39772f"
+    "4bd718df-03f7-4875-b754-2811bf39772f",
+    "647b4be3-0a00-4a16-b59c-01d34bbed025",
+    "efbd8397-ca48-485c-9ec9-f7aa375ac6ae"
   ],
   "sources": [
     {
@@ -20,6 +22,7 @@
         "tests/**/*",
         "docs/**/*",
         "tooling/**/*",
+        "installer/**/*",
         "*.props",
         "*.json",
         "*.slnx",
@@ -36,6 +39,8 @@
         "**/TestResults/**",
         "**/.template.config/**",
         "tooling/templates/**",
+        "installer/dist/**",
+        "installer/release/**",
         "**/*.user",
         "**/*.suo"
       ]

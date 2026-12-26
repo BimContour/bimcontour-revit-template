@@ -1,9 +1,8 @@
 name: ci
 
-# Тесты как обязательный гейт: прогоняются на каждый push в main и на каждый PR в main.
-# Слияние в main разрешено только при зелёном «build-and-test» (branch protection).
-# Release-сборка (все версии Revit + установщик) остаётся в release-contour.yml — она дороже
-# и запускается по тегу v* и по ежедневному workflow_dispatch из daily-release.yml.
+# The tests are the required gate for every push to main and every pull request to main.
+# Packaging and publishing are kept separately in release.yml: it builds all Revit versions plus
+# the installer on v* tags or on an explicit workflow_dispatch.
 
 on:
   push:

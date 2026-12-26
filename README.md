@@ -8,6 +8,16 @@ A starter repository for Autodesk Revit 2022–2027 add-ins. One host add-in loa
 - GNU Make, or run the equivalent `dotnet` commands directly.
 - Node.js for the XAML pack-URI and CJK lint scripts.
 
+## Install the prebuilt add-in and MCP server
+
+Each [release](https://github.com/BimContour/bimcontour-revit-template/releases) ships `BimContour.Revit.Template.Setup-<version>.exe` for users who want the working add-in without building the source. The installer is per-user (no administrator rights), supports 64-bit Revit 2022–2027, and includes the Sample and Ribbon Settings modules, the MCP bridge and its stdio server. It does not include production BimContour modules.
+
+Close Revit, run the installer, then start Revit and open **MCP bridge** on the BimContour ribbon tab. For each year the installer registers `BimContour.Revit.Template.addin` and places its isolated payload under `%APPDATA%\Autodesk\Revit\Addins\<year>\BimContour.Revit.Template`. The MCP window copies a ready client configuration whose command points at that year's `BimContour.Revit.Mcp.Server\BimContour.Revit.Mcp.Server.exe`.
+
+A fresh MCP configuration starts in the read-only **Audit** profile with autostart disabled. Start the bridge explicitly in the MCP window, then connect an MCP client using the configuration copied from that window. Uninstall **BimContour Revit Template** from Windows Settings → Apps.
+
+The template installer uses its own manifest identity and payload folder, so it does not overwrite a production BimContour.Revit installation. Both packages are built from the same host, however: do not enable both add-ins in one Revit session. Existing BimContour Revit Plugins users already have MCP in that package.
+
 ## Start a new add-in
 
 From a clone of this template repository install the project and item templates once:
@@ -103,5 +113,7 @@ Release builds are compiled for all supported years with:
 ```powershell
 foreach ($v in 22..27) { dotnet build BimContour.Revit.slnx -c Release.R$v -p:PublishAddin=false -p:DeployAddin=false -p:LaunchRevit=false }
 ```
+
+The [release workflow](.github/workflows/release.yml) runs on `v*` tags or by manual `workflow_dispatch` with a `version` input. It builds and seals the add-in for each year, publishes the MCP stdio server, compiles the Inno Setup installer from [installer/BimContour.Revit.Template.Setup.iss](installer/BimContour.Revit.Template.Setup.iss), and attaches the executable to the GitHub Release. For a manual release the tag is created only after every artifact has been produced. Optional Authenticode signing uses the `CODE_SIGNING_PFX_BASE64` and `CODE_SIGNING_PFX_PASSWORD` repository secrets and is skipped when they are absent.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component boundaries, command execution and debugging notes.
