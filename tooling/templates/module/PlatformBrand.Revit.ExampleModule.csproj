@@ -1,0 +1,12 @@
+<Project Sdk="Nice3point.Revit.Sdk">
+  <PropertyGroup>
+    <Configurations>Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27;Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
+    <PublishAddin>false</PublishAddin>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PlatformBrand.Revit.Abstractions/PlatformBrand.Revit.Abstractions.csproj" />
+    <ProjectReference Include="../PlatformBrand.Revit.Platform/PlatformBrand.Revit.Platform.csproj" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" VersionOverride="$(RevitVersion).*" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" VersionOverride="$(RevitVersion).*" />
+  </ItemGroup>
+</Project>

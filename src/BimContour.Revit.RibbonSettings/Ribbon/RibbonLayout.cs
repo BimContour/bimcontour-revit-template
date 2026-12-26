@@ -667,7 +667,7 @@ internal static class RibbonLayout
                 continue;
             }
 
-            if (AdWindowsRibbon.HasItems(item)) RemovePluginItems(item);
+            if (item is not null && AdWindowsRibbon.HasItems(item)) RemovePluginItems(item);
         }
     }
 
@@ -685,7 +685,7 @@ internal static class RibbonLayout
                 continue;
             }
 
-            if (AdWindowsRibbon.HasItems(item)) RemovePluginItems(item);
+            if (item is not null && AdWindowsRibbon.HasItems(item)) RemovePluginItems(item);
         }
     }
 

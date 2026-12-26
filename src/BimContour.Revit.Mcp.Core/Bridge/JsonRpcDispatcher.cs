@@ -14,13 +14,14 @@ public sealed class JsonRpcRequest
     /// <param name="method">The method (tool) name.</param>
     /// <param name="parameters">The <c>params</c> object; never null.</param>
     /// <param name="authToken">The session token of the request, when the client sent one.</param>
-    public JsonRpcRequest(JToken? id, bool hasId, string method, JObject parameters, string? authToken = null)
+    public JsonRpcRequest(JToken? id, bool hasId, string method, JObject parameters, string? authToken = null, string? documentId = null)
     {
         Id = id;
         HasId = hasId;
         Method = method ?? string.Empty;
         Parameters = parameters ?? new JObject();
         AuthToken = authToken;
+        DocumentId = documentId;
     }
 
     /// <summary>The request id.</summary>
@@ -37,6 +38,8 @@ public sealed class JsonRpcRequest
 
     /// <summary>The session token the request carried, when the client sent one.</summary>
     public string? AuthToken { get; }
+
+    public string? DocumentId { get; }
 
     /// <summary>The id as the request-log text.</summary>
     public string RequestId => Id is null || Id.Type == JTokenType.Null ? string.Empty : Id.ToString();
@@ -164,7 +167,7 @@ public sealed class JsonRpcDispatcher
 
         try
         {
-            var result = _execute(new JsonRpcRequest(id, hasId, method, parameters, authToken));
+            var result = _execute(new JsonRpcRequest(id, hasId, method, parameters, authToken, request["documentId"]?.Value<string>()));
             return JsonRpcCodec.Result(id, result);
         }
         catch (JsonRpcException exception)

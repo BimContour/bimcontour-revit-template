@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "BimContour",
+  "identity": "BimContour Revit Command",
+  "name": "BimContour Revit Command",
+  "shortName": "bim-revit-command",
+  "sourceName": "ExampleCommand",
+  "tags": {
+    "language": "C#",
+    "type": "item"
+  },
+  "symbols": {
+    "PlatformName": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "BimContour",
+      "replaces": "PlatformBrand"
+    },
+    "Module": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "Sample",
+      "replaces": "ExampleModule"
+    }
+  }
+}

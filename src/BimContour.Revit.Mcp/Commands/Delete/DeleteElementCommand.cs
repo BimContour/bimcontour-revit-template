@@ -37,14 +37,7 @@ namespace BimContour.Revit.Mcp.Commands.Delete
                     // 触发外部事件并等待完成
                     if (RaiseAndWaitForCompletion(15000))
                     {
-                        if (_handler.IsSuccess)
-                        {
-                            return new { deleted = true, count = _handler.DeletedCount };
-                        }
-                        else
-                        {
-                            throw new Exception(McpText.Say("Не удалось удалить элементы.", "Failed to delete the elements."));
-                        }
+                        return _handler.Result;
                     }
                     else
                     {

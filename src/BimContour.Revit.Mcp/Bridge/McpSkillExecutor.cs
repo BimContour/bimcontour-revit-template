@@ -136,6 +136,7 @@ public sealed class McpSkillExecutor : IDisposable
 /// </summary>
 public sealed class McpSkillEventHandler : IExternalEventHandler, IWaitableExternalEventHandler
 {
+    private Autodesk.Revit.DB.Document? _target;
     private readonly ManualResetEventSlim _completed = new(false);
 
     private IBimContourSkill? _skill;
@@ -146,6 +147,7 @@ public sealed class McpSkillEventHandler : IExternalEventHandler, IWaitableExter
     /// <summary>Stores the work item for the next <see cref="Execute" /> call.</summary>
     public void Prepare(IBimContourSkill skill, BimContourSkillArguments arguments)
     {
+        _target = DocumentTarget.Current;
         _completed.Reset();
         _skill = skill;
         _arguments = arguments;
@@ -158,6 +160,7 @@ public sealed class McpSkillEventHandler : IExternalEventHandler, IWaitableExter
     {
         try
         {
+            if (_skill?.IsReadOnly == false) DocumentTarget.Verify(_target, application);
             _result = _skill?.Execute(application, _arguments);
         }
         catch (Exception exception)

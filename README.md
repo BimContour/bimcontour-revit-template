@@ -1,12 +1,57 @@
 # BimContour Revit Template
 
-A starter repository for Autodesk Revit 2022–2027. The host loads modules implementing `IBimContourPlugin`. The template includes the shared window and ribbon infrastructure, Debug hot reload, ribbon settings, a Sample module and the Revit MCP bridge with its stdio server.
+A starter repository for Autodesk Revit 2022–2027 add-ins. One host add-in loads modules that implement `IBimContourPlugin`. The template includes the shared WPF shell and ribbon infrastructure, Debug hot reload, ribbon settings, the Sample module and the optional Revit MCP bridge with its stdio server.
+
+## Requirements
+
+- Windows with .NET SDK 10 and a matching installed Revit version (2022–2027).
+- GNU Make, or run the equivalent `dotnet` commands directly.
+- Node.js for the XAML pack-URI and CJK lint scripts.
+
+## Start a new add-in
+
+From a clone of this template repository install the project and item templates once:
+
+```powershell
+dotnet new install .
+```
+
+The installation registers three templates:
+
+| Template | Short name | Purpose |
+|---|---|---|
+| Platform | `bim-revit-platform` | Host, modules, tests, tooling; renames the brand, namespaces, assemblies, settings and bridge discovery folders and generates a new AddInId. |
+| Module | `bim-revit-module` | A plugin implementing the host contract, with a ribbon command. |
+| Command | `bim-revit-command` | A `HotCommand`-based Revit command for an existing module. |
+
+Create a project from the template and build it:
+
+```powershell
+dotnet new bim-revit-platform -n Northwind
+cd Northwind
+pwsh ./tooling/new-module.ps1 -Name WallChecker
+pwsh ./tooling/new-command.ps1 -Module WallChecker -Name CheckWalls
+make build REVIT=24
+```
+
+`new-module.ps1` creates `src\<Name>.Revit.<Module>`, adds it to the `.slnx` solution and adds its `ProjectReference` to the host. `new-command.ps1` adds a command under that module's `Commands` folder. Review the generated starter files, register the new command in the ribbon if it should have a button, and add permanent project references to source control.
+
+The item templates can also be called directly:
+
+```powershell
+dotnet new bim-revit-module -n WallChecker --PlatformName Northwind -o src\Northwind.Revit.WallChecker
+dotnet new bim-revit-command -n CheckWalls --PlatformName Northwind --Module WallChecker -o src\Northwind.Revit.WallChecker\Commands
+```
+
+The platform template sets `PlatformName` to the project name passed with `-n`. The MCP bridge is included by default; set the MSBuild property `BimContourIncludeMcp=false` (or the renamed `NorthwindIncludeMcp=false`) to build a smaller host without MCP or its help files. `BimContourIncludeRibbonSettings=false` removes the settings module in the same way. Sample and the consumer module manifest remain available in every configuration.
 
 ## Build and develop
 
-Use Windows with .NET SDK 10 and GNU Make. Run `make build REVIT=24` to compile without installing, `make test` for Core tests, or `make deploy REVIT=24` to deploy a versioned Debug build. Open Revit once to load the host, then reopen a module from the ribbon after each deployment. Changes to the stable host or hot reload runtime require restarting Revit.
+Use Windows with .NET SDK 10 and GNU Make. Run `make build REVIT=24` to compile without installing, `make test` for the Core tests, or `make deploy REVIT=24` to deploy a versioned Debug build. Open Revit once to load the host, then reopen a module from the ribbon after each deployment. Changes to the stable host or hot reload runtime require restarting Revit.
 
 Use `src/BimContour.Revit.Sample` as a starting point for a module. Give the module its own project and ribbon button and add a project reference and help content to the host. Only the host owns an `.addin` manifest.
+
+Generated projects use their own settings directory (`%PUBLIC%\Documents\<Platform>`), bridge discovery directory (`%LOCALAPPDATA%\<Platform>\bridges`) and manifest identity. The template can therefore be installed next to BimContour or another generated add-in without sharing mutable state. Debug `Clean` no longer deletes entries under the real Revit Addins folder; remove an old development deployment explicitly when it is no longer needed.
 
 ## Consume the platform
 
@@ -17,3 +62,46 @@ The host can import a module manifest passed as the MSBuild property `BimContour
 ## MCP server
 
 `BimContour.Revit.Mcp` runs in Revit and `BimContour.Revit.Mcp.Server` exposes the stdio connection. Build the standalone MCP server with `dotnet publish src/BimContour.Revit.Mcp.Server -c Release`. The Revit bridge uses session discovery and exposes command controls in its window.
+
+### Safe first run
+
+- A fresh settings file starts in the read-only **Audit** profile with autostart disabled. Open the MCP window and start the bridge explicitly.
+- A corrupt settings file is never promoted to more rights: loading falls back to read-only Audit defaults and logs the reason. Saves are atomic and the previous file is kept as `settings.json.bak`; inspect that backup when diagnosing the original file.
+- C# execution (`send_code`) is off at every startup and must be enabled explicitly for the current Revit session. Selecting Power mode or another profile never turns it on by itself.
+- The stdio server negotiates only explicitly supported MCP protocol revisions (`2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`) and returns a supported fallback for an unknown revision. Its tool catalog is refreshed when the command schema, permissions or the per-session code capability changes.
+
+The server selects a single live bridge automatically only at startup. If that bridge disappears, or if several bridges were open and only one remains, the selection stays empty until `select_bridge` is called. A model write is bound to the document instance reported by `bridge_status`; switch models only after inspecting `bridge_status` again. A direct JSON-RPC client must pass the returned `documentId` at the top level of every modifying request. The stdio server does this automatically.
+
+### Preview and confirmation
+
+Ported `revit_*` tools perform a real transaction preview. Pass `dryRun: true` or call `preview_command`/`invoke_command` with `dryRun`; a preview executes inside a transaction and rolls it back. Responses distinguish:
+
+- `previewKind`: `rollback` for a real rolled-back preview, `description` for legacy command estimates that were not executed, `skipped` for a UI action not run, or `none` for a normal call.
+- `executed`: whether the command body ran.
+- `committed`: whether its transaction was committed. A preview always has `committed: false`.
+
+Legacy commands without a rollback implementation keep their argument-based estimate and report `previewKind: "description"`, `executed: false`, `committed: false`. With `mutationMode: "preview_required"` in `revit-mcp-audit.json`, only commands that can consume the kernel's single-use approval token are allowed to write; direct legacy and skill writes are refused rather than bypassing approval.
+
+When `revit_batch` runs with `stopOnError: false`, each write step has its own `SubTransaction`. A step that fails after changing a parameter is rolled back; the other steps commit together. The response has `ok: false`, `partial: true`, `committed: true` (the outer transaction committed), plus `executedSteps`, `committedSteps` and `failedSteps`. The stdio server marks any `ok: false` or `hadFailures: true` envelope as an MCP tool error while preserving the structured content.
+
+Element ids are parsed as signed 64-bit values. Revit 2024+ accepts positive 64-bit ids; Revit 2022–2023 reject values above `Int32.MaxValue` before calling the 32-bit `ElementId` constructor. Zero, negative service ids, malformed strings and repeated ids are reported separately by `delete_element`. A mixed request containing any invalid or missing id deletes nothing. Successful deletion reports `requestedIds`, `deletedIds` and `dependentIds` after `TransactionStatus.Committed`; a rolled-back commit is an error.
+
+## Tests
+
+```powershell
+make test                 # Core tests (no Revit process required)
+make test-revit REVIT=24  # Sample and MCP transaction tests inside the Revit API context
+make format-check
+make lint-xaml
+make lint-cjk
+```
+
+The Core suite includes a fake TCP bridge and drives the stdio server through its input/output streams: protocol negotiation, notification silence, session/document binding, schema/permission/capability tool refresh, plus ElementId parsing and settings safety. The Revit tests host the sample and MCP assemblies and exercise actual `Transaction`/`SubTransaction` behavior and deletion results. Tests require the matching installed Revit version; Revit 2024 and 2027 were available for this workspace, the other version builds are checked by compilation.
+
+Release builds are compiled for all supported years with:
+
+```powershell
+foreach ($v in 22..27) { dotnet build BimContour.Revit.slnx -c Release.R$v -p:PublishAddin=false -p:DeployAddin=false -p:LaunchRevit=false }
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component boundaries, command execution and debugging notes.

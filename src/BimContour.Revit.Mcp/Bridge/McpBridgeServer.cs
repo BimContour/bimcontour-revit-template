@@ -426,7 +426,13 @@ public sealed class McpBridgeServer : IDisposable
 
         try
         {
-            var result = Execute(request.Method, request.Parameters, request.Id);
+            object? result;
+            try
+            {
+                DocumentTarget.BeginRequest(request.DocumentId);
+                result = Execute(request.Method, request.Parameters, request.Id);
+            }
+            finally { DocumentTarget.EndRequest(); }
             Record(request.Method, request.RequestId, started, BridgeRequestStatus.Ok);
             return result;
         }
@@ -462,10 +468,14 @@ public sealed class McpBridgeServer : IDisposable
     {
         switch (method.ToLowerInvariant())
         {
+            case "bridge_capabilities":
+                return new { codeExecution = _allowCodeExecution() };
             case "bridge_status":
                 var status = GetStatus();
                 return new
                 {
+                    documentId = DocumentTarget.Id,
+                    documentTitle = DocumentTarget.Title,
                     running = status.Running,
                     port = status.Port,
                     connectedClients = status.ConnectedClients,
@@ -535,12 +545,13 @@ public sealed class McpBridgeServer : IDisposable
                     })
                     .ToList();
 
+            case "preview_command":
             case "invoke_command":
                 {
                     var commandName = parameters["commandName"]?.Value<string>()
                                       ?? parameters["name"]?.Value<string>();
                     var arguments = parameters["arguments"] as JObject ?? new JObject();
-                    var dryRun = parameters["dryRun"]?.Value<bool>() == true;
+                    var dryRun = method.Equals("preview_command", StringComparison.OrdinalIgnoreCase) || parameters["dryRun"]?.Value<bool>() == true;
                     var approvalToken = parameters["approvalToken"]?.Value<string>();
 
                     // Commands of the ported kernel (including command packs and the hidden command)
@@ -548,15 +559,24 @@ public sealed class McpBridgeServer : IDisposable
                     if (_portedCommands is not null && _portedCommands.TryGetReadOnly(commandName, out var portedReadOnly))
                     {
                         EnsureKernelToolEnabled(commandName);
+                        var definition = PortedToolCatalog.All.FirstOrDefault(tool =>
+                            string.Equals(tool.Name, commandName, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(tool.KernelCommand, commandName, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(tool.Name, "revit_" + commandName, StringComparison.OrdinalIgnoreCase));
+                        if (definition is not null && _registry.TryGet(definition.Name, out _))
+                            return ExecuteRegistered(definition.Name, WithExecutionOptions(arguments, dryRun, approvalToken), id);
 
                         if (!portedReadOnly && !_allowModifyingCommands())
-                            throw new BridgeException(JsonRpcErrorCodes.InternalError,
-                                McpText.Say(
-                                    "Изменяющие команды отключены в настройках плагина BimContour MCP.",
-                                    "Modifying commands are disabled in the BimContour MCP plugin settings."));
+                            throw new BridgeException(JsonRpcErrorCodes.InternalError, "Modifying commands are disabled.");
 
-                        return _portedCommands.Invoke(commandName!, arguments, dryRun, approvalToken);
+                        if (!Monitor.TryEnter(_executionGate))
+                            throw new BridgeException(JsonRpcErrorCodes.ServerBusy, "The Revit bridge is busy.");
+                        try { return _portedCommands.Invoke(commandName!, arguments, dryRun, approvalToken); }
+                        finally { Monitor.Exit(_executionGate); }
                     }
+
+                    if (string.Equals(commandName, "revit_batch", StringComparison.OrdinalIgnoreCase))
+                        return ExecuteRegistered(commandName, WithExecutionOptions(arguments, dryRun, approvalToken), id);
 
                     EnsureToolEnabled(commandName);
 
@@ -567,31 +587,20 @@ public sealed class McpBridgeServer : IDisposable
                     return ExecuteRegistered(commandName, arguments, id);
                 }
 
-            case "preview_command":
-                {
-                    var commandName = parameters["commandName"]?.Value<string>()
-                                      ?? parameters["name"]?.Value<string>();
-                    var arguments = parameters["arguments"] as JObject ?? new JObject();
-
-                    // A ported command previews itself by executing and rolling back, not by
-                    // estimating from the arguments.
-                    if (_portedCommands is not null && _portedCommands.TryGetReadOnly(commandName, out _))
-                    {
-                        EnsureKernelToolEnabled(commandName);
-                        return _portedCommands.Invoke(commandName!, arguments, dryRun: true, approvalToken: null);
-                    }
-
-                    EnsureToolEnabled(commandName);
-
-                    return BuildPreview(commandName, arguments);
-                }
-
             case "execute_assembly":
                 return ExecuteAssembly(parameters);
 
             default:
                 return ExecuteRegistered(method, parameters, id);
         }
+    }
+
+    private static JObject WithExecutionOptions(JObject arguments, bool dryRun, string? approvalToken)
+    {
+        var result = (JObject)arguments.DeepClone();
+        result["dryRun"] = dryRun;
+        if (approvalToken is not null) result["approvalToken"] = approvalToken;
+        return result;
     }
 
     private void EnsureToolEnabled(string? toolName)
@@ -655,6 +664,20 @@ public sealed class McpBridgeServer : IDisposable
                     McpText.Say(
                         "Изменяющие команды отключены в настройках плагина BimContour MCP.",
                         "Modifying commands are disabled in the BimContour MCP plugin settings."));
+
+            // The preview_required policy is enforced by the ported kernel. A legacy command or a
+            // plugin skill cannot mint or consume its rollback approval token, so it must not run
+            // unapproved while that stricter policy is active.
+            if (!command.IsReadOnly
+                && _portedCommands?.MutationMode == Ported.MutationMode.PreviewRequired
+                && command is not PortedMcpCommand
+                && command is not PortedBatchCommand)
+            {
+                throw new BridgeException(JsonRpcErrorCodes.InternalError,
+                    McpText.Say(
+                        "Для этой команды нет подтверждаемого предпросмотра. В режиме preview_required используйте команду ядра revit_* с dryRun и approvalToken.",
+                        "This command cannot provide rollback approval. With preview_required, use its revit_* kernel command with dryRun and approvalToken."));
+            }
 
             var requestId = id?.Type == JTokenType.Null ? string.Empty : id?.ToString() ?? string.Empty;
 
@@ -755,7 +778,11 @@ public sealed class McpBridgeServer : IDisposable
         {
             command = command.CommandName,
             readOnly = command.IsReadOnly,
-            willExecute = !command.IsReadOnly,
+            willExecute = false,
+            previewKind = "description",
+            executed = false,
+            committed = false,
+            supportsRollbackPreview = command is PortedMcpCommand or PortedBatchCommand,
             preview = CommandPreview.Describe(command.CommandName, arguments, _registry.IsRussian)
         };
     }

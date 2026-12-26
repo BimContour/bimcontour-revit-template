@@ -11,9 +11,16 @@
 
     <ItemGroup>
         <PackageReference Include="TUnit"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="../../src/BimContour.Revit.Ui/Settings/UiSettings.cs" Link="Platform/UiSettings.cs" />
+        <Compile Include="../../src/BimContour.Revit.Mcp/AppSettings.cs" Link="Platform/AppSettings.cs" />
+        <Compile Include="../../src/BimContour.Revit.Mcp.Server/BridgeSessions.cs" Link="Platform/BridgeSessions.cs" />
+        <Compile Include="../../src/BimContour.Revit.Mcp.Server/BridgeClient.cs" Link="Platform/BridgeClient.cs" />
+        <Compile Include="../../src/BimContour.Revit.Mcp.Server/McpStdioServer.cs" Link="Platform/McpStdioServer.cs" />
+        <Compile Include="../../src/BimContour.Revit.Mcp.Server/ScriptCompiler.cs" Link="Platform/ScriptCompiler.cs" />
         <ProjectReference Include="..\..\src\BimContour.Revit.Mcp.Core\BimContour.Revit.Mcp.Core.csproj"/>
     </ItemGroup>
 

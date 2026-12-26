@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Autodesk.Revit.DB;
+using BimContour.Revit.Mcp.Core.Bridge;
 
 namespace BimContour.Revit.Mcp.Ported.Commands;
 
@@ -42,6 +43,9 @@ public sealed class DeleteElementsCommand : IRevitCommand
         for (var i = 0; i < arr.Count; i++)
         {
             var v = P.LongFrom(arr[i], $"ids[{i}]");
+            if (!ElementIdValue.IsSupportedValue(v, ElementIdCompat.Supports64BitIds))
+                throw new RevitCommandException("invalid_parameter",
+                    $"ids[{i}] must be a positive element id supported by this Revit version; got {v}.");
             if (seen.Add(v)) ids.Add(ElementIdCompat.From(v));
         }
         if (ids.Count == 0)
@@ -67,6 +71,7 @@ public sealed class DeleteElementsCommand : IRevitCommand
         var result = new JsonObject
         {
             ["requested"] = ids.Count,
+            ["requestedIds"] = new JsonArray(seen.OrderBy(id => id).Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()),
             ["affected"] = Affected.Deleted(deleted.Select(d => d.IdValue())),
             [SideEffects.Key] = alsoAffected,
             ["deleted"] = deleted.Count,

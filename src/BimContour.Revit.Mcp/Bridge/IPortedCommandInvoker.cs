@@ -18,6 +18,9 @@ public interface IPortedCommandInvoker
     /// <param name="readOnly">Whether the command only reads the model.</param>
     bool TryGetReadOnly(string? commandName, out bool readOnly);
 
+    /// <summary>The approval policy configured for writes of the ported kernel.</summary>
+    BimContour.Revit.Mcp.Ported.MutationMode MutationMode { get; }
+
     /// <summary>Runs a ported command, including its dry-run, approval, read-back and audit policy.</summary>
     /// <param name="commandName">The command name, with or without the <c>revit_</c> prefix.</param>
     /// <param name="parameters">The command arguments.</param>

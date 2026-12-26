@@ -131,6 +131,7 @@ public sealed class McpAssemblyExecutor : IDisposable
 /// <summary>The Revit-side part of <see cref="McpAssemblyExecutor" />.</summary>
 public sealed class AssemblyEventHandler : IExternalEventHandler, IWaitableExternalEventHandler
 {
+    private Autodesk.Revit.DB.Document? _target;
     private readonly ManualResetEventSlim _completed = new(false);
 
     private byte[]? _assembly;
@@ -143,6 +144,7 @@ public sealed class AssemblyEventHandler : IExternalEventHandler, IWaitableExter
     /// <summary>Stores the work item for the next <see cref="Execute" /> call.</summary>
     public void Prepare(byte[] assembly, string typeName, string methodName, JArray parameters)
     {
+        _target = DocumentTarget.Current;
         _completed.Reset();
         _assembly = assembly;
         _typeName = typeName;
@@ -157,6 +159,7 @@ public sealed class AssemblyEventHandler : IExternalEventHandler, IWaitableExter
     {
         try
         {
+            DocumentTarget.Verify(_target, application);
             _result = Run(application);
         }
         catch (Exception exception)

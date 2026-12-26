@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -24,7 +25,6 @@ namespace BimContour.Revit.Mcp.Server;
 internal sealed class McpStdioServer : IDisposable
 {
     private const string ServerName = "bimcontour-revit";
-    private const string FallbackProtocolVersion = "2024-11-05";
     private const int ToolWatchPeriodMilliseconds = 15_000;
 
     private static readonly string ServerVersion =
@@ -36,15 +36,22 @@ internal sealed class McpStdioServer : IDisposable
     private readonly object _outputGate = new();
     private readonly object _catalogGate = new();
     private readonly Timer _toolWatch;
+    private readonly TextReader _input;
+    private readonly TextWriter _output;
+    private readonly TextWriter _error;
 
     private string? _toolFingerprint;
     private int _polling;
     private bool? _languageIsRussian;
     private string? _languageSessionId;
 
-    public McpStdioServer(BridgeSessionCatalog sessions)
+    public McpStdioServer(BridgeSessionCatalog sessions, TextReader? input = null, TextWriter? output = null,
+        TextWriter? error = null, int toolWatchPeriodMilliseconds = ToolWatchPeriodMilliseconds)
     {
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
+        _input = input ?? Console.In;
+        _output = output ?? Console.Out;
+        _error = error ?? Console.Error;
 
         // The tool profile narrows the ported command-kernel surface (BIMCONTOUR_MCP_PROFILE, with
         // REVIT_MCP_PROFILE accepted for clients configured for the upstream server). The bridge's own
@@ -54,14 +61,14 @@ internal sealed class McpStdioServer : IDisposable
             profileList = Environment.GetEnvironmentVariable("REVIT_MCP_PROFILE");
         _enabledProfiles = PortedToolProfiles.ResolveEnabled(profileList);
 
-        _toolWatch = new Timer(_ => PollToolCatalog(), null, ToolWatchPeriodMilliseconds, ToolWatchPeriodMilliseconds);
+        _toolWatch = new Timer(_ => PollToolCatalog(), null, toolWatchPeriodMilliseconds, toolWatchPeriodMilliseconds);
     }
 
     /// <summary>Runs the read-eval-respond loop until stdin closes.</summary>
     public void Run()
     {
         string? line;
-        while ((line = Console.In.ReadLine()) is not null)
+        while ((line = _input.ReadLine()) is not null)
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
 
@@ -80,8 +87,8 @@ internal sealed class McpStdioServer : IDisposable
     {
         lock (_outputGate)
         {
-            Console.Out.WriteLine(line);
-            Console.Out.Flush();
+            _output.WriteLine(line);
+            _output.Flush();
         }
     }
 
@@ -126,19 +133,20 @@ internal sealed class McpStdioServer : IDisposable
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine("BimContour.Revit.Mcp.Server: " + exception);
+            _error.WriteLine("BimContour.Revit.Mcp.Server: " + exception);
             return Error(id, -32603, exception.Message);
         }
     }
 
     private JObject Initialize(JObject? parameters)
     {
-        var requested = parameters?["protocolVersion"]?.Value<string>();
+
         var isRussian = ResolveIsRussian();
+        var requestedVersion = parameters?["protocolVersion"]?.Value<string>();
 
         return new JObject
         {
-            ["protocolVersion"] = string.IsNullOrWhiteSpace(requested) ? FallbackProtocolVersion : requested,
+            ["protocolVersion"] = McpProtocol.Negotiate(requestedVersion),
             ["capabilities"] = new JObject
             {
                 // The user can allow or revoke skills while the client is connected; the poll below
@@ -159,7 +167,7 @@ internal sealed class McpStdioServer : IDisposable
     private static string Instructions(bool isRussian)
         => isRussian
             ? "Мост BimContour: сначала вызовите list_commands и работайте с инструментами этой сессии. "
-              + "Инструменты, отключённые пользователем, в списке отсутствуют; по умолчанию включён режим силы (все команды и send_code). "
+              + "Начальный профиль разрешает только чтение. "
               + "Если открыто несколько Revit, list_bridges покажет окна, а select_bridge выберет нужное. "
               + "Если для сценария есть рецепт (revit_recipe_*), вызывайте его вместо длинной цепочки инструментов. "
               + "Изменяющие команды выполняются сразу, если разрешены на вкладке «Команды» окна плагина. "
@@ -167,7 +175,7 @@ internal sealed class McpStdioServer : IDisposable
               + "Аргументы передавайте в точном соответствии со схемой инструмента (inputSchema), "
               + "вложенные модели — под объявленным именем (data, dimensions)."
             : "BimContour bridge: call list_commands first and use the tools of this session. "
-              + "Tools disabled by the user are absent from the list; the default is the power mode (all commands and send_code). "
+              + "The initial profile is read-only. "
               + "With several Revit windows open, list_bridges shows them and select_bridge picks one. "
               + "If a recipe (revit_recipe_*) covers the scenario, call it instead of a long chain of tools. "
               + "Modifying commands run immediately when allowed on the Commands tab of the plugin window. "
@@ -180,7 +188,8 @@ internal sealed class McpStdioServer : IDisposable
         var bridge = _sessions.Selected;
         var isRussian = ResolveIsRussian();
         JArray? bridgeCommands = null;
-        var fingerprint = new StringBuilder();
+        string? fingerprint = null;
+        var codeEnabled = false;
 
         if (bridge is not null)
         {
@@ -190,24 +199,18 @@ internal sealed class McpStdioServer : IDisposable
                 {
                     bridgeCommands = commands;
 
-                    foreach (var item in commands)
-                    {
-                        var commandName = item["name"]?.Value<string>();
-                        if (string.IsNullOrWhiteSpace(commandName)) continue;
-
-                        var readOnly = item["readOnly"]?.Value<bool>() ?? false;
-                        fingerprint.Append(commandName).Append(readOnly ? "|r;" : "|w;");
-                    }
+                    codeEnabled = CodeEnabled(bridge);
+                    fingerprint = Fingerprint(commands, codeEnabled);
                 }
             }
             catch (BridgeException exception)
             {
                 // Revit is not running: the built-in tools still let the client diagnose the connection.
-                Console.Error.WriteLine("BimContour.Revit.Mcp.Server: command discovery failed: " + exception.Message);
+                _error.WriteLine("BimContour.Revit.Mcp.Server: command discovery failed: " + exception.Message);
             }
         }
 
-        var tools = McpToolListBuilder.Build(bridgeCommands, isRussian);
+        var tools = McpToolListBuilder.Build(bridgeCommands, isRussian, codeEnabled);
         if (_enabledProfiles is not null)
         {
             var filtered = new JArray();
@@ -221,7 +224,7 @@ internal sealed class McpStdioServer : IDisposable
             tools = filtered;
         }
 
-        if (fingerprint.Length > 0) RememberToolFingerprint(fingerprint.ToString());
+        if (fingerprint is not null) RememberToolFingerprint(fingerprint);
 
         return new JObject { ["tools"] = tools };
     }
@@ -283,17 +286,7 @@ internal sealed class McpStdioServer : IDisposable
             {
                 if (bridge.Send(McpToolCatalog.ListCommandsTool, null) is not JArray commands) return;
 
-                var builder = new StringBuilder();
-                foreach (var item in commands)
-                {
-                    var name = item["name"]?.Value<string>();
-                    if (string.IsNullOrWhiteSpace(name)) continue;
-
-                    var readOnly = item["readOnly"]?.Value<bool>() ?? false;
-                    builder.Append(name).Append(readOnly ? "|r;" : "|w;");
-                }
-
-                fingerprint = builder.ToString();
+                fingerprint = Fingerprint(commands, CodeEnabled(bridge));
             }
             catch (BridgeException)
             {
@@ -319,13 +312,19 @@ internal sealed class McpStdioServer : IDisposable
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine("BimContour.Revit.Mcp.Server: tool list poll failed: " + exception.Message);
+            _error.WriteLine("BimContour.Revit.Mcp.Server: tool list poll failed: " + exception.Message);
         }
         finally
         {
             Interlocked.Exchange(ref _polling, 0);
         }
     }
+
+    private static bool CodeEnabled(BridgeClient bridge) =>
+        bridge.Send("bridge_capabilities", null)["codeExecution"]?.Value<bool>() == true;
+
+    private static string Fingerprint(JArray commands, bool codeEnabled) =>
+        McpToolCatalogFingerprint.Compute(commands, codeEnabled);
 
     private void RememberToolFingerprint(string fingerprint)
     {
@@ -357,6 +356,7 @@ internal sealed class McpStdioServer : IDisposable
 
         try
         {
+            if (name == "bridge_status") bridge.ResetDocument();
             JToken result;
             if (string.Equals(name, "invoke_command", StringComparison.OrdinalIgnoreCase))
             {
@@ -437,7 +437,9 @@ internal sealed class McpStdioServer : IDisposable
 
     private JObject ListBridges()
     {
+        var previous = _sessions.SelectedId;
         _sessions.Refresh();
+        if (!string.Equals(previous, _sessions.SelectedId, StringComparison.Ordinal)) ResetSelectedSessionState();
 
         var sessions = new JArray();
         foreach (var session in _sessions.Sessions)
@@ -542,8 +544,7 @@ internal sealed class McpStdioServer : IDisposable
         // The command kernel ported from KenLP/RevitMCPServer answers with { ok, data | error };
         // a failed envelope is a failed tool call, not a successful call that happens to carry ok=false.
         var isError = result.Type == JTokenType.Object
-                      && result["ok"]?.Type == JTokenType.Boolean
-                      && result["ok"]!.Value<bool>() == false;
+                      && (result["ok"]?.Value<bool>() == false || result["hadFailures"]?.Value<bool>() == true);
 
         var response = new JObject
         {

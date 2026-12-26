@@ -35,6 +35,8 @@ public interface IWaitableExternalEventHandler : IExternalEventHandler
 /// </remarks>
 public abstract class McpCommandBase : IRevitMcpCommand
 {
+    private TaskCompletionSource<bool>? _completion;
+    private Document? _target;
     private readonly ExternalEvent _externalEvent;
     private readonly CommandExecutionState _execution = new();
 
@@ -74,6 +76,9 @@ public abstract class McpCommandBase : IRevitMcpCommand
         if (!_execution.TryBegin(out var request))
             throw new McpCommandBusyException(CommandName);
 
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _completion = completion;
+        _target = DocumentTarget.Current;
         ExternalEventRequest raised;
         try
         {
@@ -98,7 +103,7 @@ public abstract class McpCommandBase : IRevitMcpCommand
                     CommandName));
         }
 
-        if (Handler.WaitForCompletion(timeoutMilliseconds))
+        if (completion.Task.Wait(timeoutMilliseconds))
         {
             _execution.Complete(request);
             return true;
@@ -109,19 +114,19 @@ public abstract class McpCommandBase : IRevitMcpCommand
             case CommandTimeoutOutcome.Completed:
                 // The handler finished between the failed wait and the timeout bookkeeping: the
                 // result is there, report it instead of a timeout.
-                return Handler.WaitForCompletion(0);
+                return completion.Task.GetAwaiter().GetResult();
 
             case CommandTimeoutOutcome.Started:
                 // Revit already began the work and cannot be interrupted; give it a short grace so
                 // the agent learns what actually happened instead of getting a timeout for a change
                 // that was applied.
-                if (Handler.WaitForCompletion(BridgeTiming.CompletionGraceMilliseconds))
+                if (completion.Task.Wait(BridgeTiming.CompletionGraceMilliseconds))
                 {
                     _execution.Complete(request);
                     return true;
                 }
 
-                return false;
+                throw new TimeoutException("Execution started. Its outcome is unknown. Inspect the model before retrying.");
 
             default:
                 // The queued event was cancelled; the guard skips the Revit work when Revit gets to
@@ -146,30 +151,22 @@ public abstract class McpCommandBase : IRevitMcpCommand
 
             // One agent action is one undo step: the ported commands open their own transactions, and
             // the group merges them so Ctrl+Z reverts the whole call, not a part of it.
-            var group = _owner.IsReadOnly ? null : TryStartGroup(app);
-
+            var completion = _owner._completion!;
+            Exception? failure = null;
             try
             {
+                if (!_owner.IsReadOnly) DocumentTarget.Verify(_owner._target, app);
+                using var group = _owner.IsReadOnly ? null : TryStartGroup(app);
                 _owner.Handler.Execute(app);
+                if (group is not null && group.Assimilate() != TransactionStatus.Committed)
+                    throw new InvalidOperationException("Transaction group did not commit.");
             }
+            catch (Exception exception) { failure = exception; }
             finally
             {
-                if (group is not null)
-                {
-                    try
-                    {
-                        group.Assimilate();
-                    }
-                    catch (Exception)
-                    {
-                        // A handler that left a transaction open (a ported bug) must not break the
-                        // bridge: keep the inner transactions as they are and dispose the group.
-                    }
-
-                    group.Dispose();
-                }
-
                 _owner._execution.FinishExecution();
+                if (failure is null) completion.SetResult(true);
+                else completion.SetException(failure);
             }
         }
 

@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 using System.IO;
 using System.Reflection;
 #if NET8_0_OR_GREATER

@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 #nullable disable
 // Revit 2022 API kept on purpose: the deprecated ParameterType/NewFloor members are the
 // only shape this ported command uses, and replacing them changes model behaviour.

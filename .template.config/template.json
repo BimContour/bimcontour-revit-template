@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "BimContour",
+  "identity": "BimContour Revit Platform",
+  "name": "BimContour Revit Platform",
+  "shortName": "bim-revit-platform",
+  "sourceName": "BimContour",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "preferNameDirectory": true,
+  "guids": [
+    "4bd718df-03f7-4875-b754-2811bf39772f"
+  ],
+  "sources": [
+    {
+      "include": [
+        "src/**/*",
+        "tests/**/*",
+        "docs/**/*",
+        "tooling/**/*",
+        "*.props",
+        "*.json",
+        "*.slnx",
+        "*.md",
+        "LICENSE",
+        "Makefile",
+        ".github/**/*",
+        ".gitignore",
+        ".editorconfig"
+      ],
+      "exclude": [
+        "**/bin/**",
+        "**/obj/**",
+        "**/TestResults/**",
+        "**/.template.config/**",
+        "tooling/templates/**",
+        "**/*.user",
+        "**/*.suo"
+      ]
+    }
+  ]
+}

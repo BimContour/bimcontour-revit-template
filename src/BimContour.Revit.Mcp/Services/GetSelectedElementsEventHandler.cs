@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 #nullable disable
 using System;
 using System.Collections.Generic;
