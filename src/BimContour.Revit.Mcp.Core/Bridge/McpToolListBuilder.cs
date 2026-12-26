@@ -27,12 +27,13 @@ public static class McpToolListBuilder
     /// <summary>Builds the tools array.</summary>
     /// <param name="bridgeCommands">The <c>list_commands</c> payload, or null when Revit is unreachable.</param>
     /// <param name="isRussian">Whether Revit runs with the Russian interface.</param>
-    public static JArray Build(JArray? bridgeCommands, bool isRussian)
+    public static JArray Build(JArray? bridgeCommands, bool isRussian, bool codeEnabled = true)
     {
         var tools = new JArray();
 
         foreach (var name in BuiltInTools)
         {
+            if (!codeEnabled && name == McpToolCatalog.SendCodeTool) continue;
             var tool = new JObject
             {
                 ["name"] = name,

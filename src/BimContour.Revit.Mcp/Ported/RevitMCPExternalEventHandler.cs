@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -8,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using BimContour.Revit.Mcp.Core.Bridge;
 using BimContour.Revit.Mcp.Ported.Commands;
 
 namespace BimContour.Revit.Mcp.Ported;
@@ -33,7 +33,7 @@ namespace BimContour.Revit.Mcp.Ported;
 public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
 {
     private readonly CommandRegistry _registry;
-    private readonly ConcurrentQueue<PendingRequest> _queue = new();
+    private readonly ExternalEventSlot<PendingRequest> _slot = new();
     private ExternalEvent? _externalEvent;
 
     // Write gates (both optional): an audit sink and the read-back failure policy.
@@ -91,8 +91,7 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
             stopOnError: false,
             dryRun: dryRun,
             meta: meta);
-        Enqueue(pending);
-        return pending.Completion.Task;
+        return Enqueue(pending);
     }
 
     /// <summary>Enqueue a batch (array of sub-commands inside one transaction).</summary>
@@ -107,24 +106,49 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
             stopOnError: stopOnError,
             dryRun: dryRun,
             meta: meta);
-        Enqueue(pending);
-        return pending.Completion.Task;
+        return Enqueue(pending);
     }
 
-    private void Enqueue(PendingRequest req)
+    public void AcceptRequests(bool accepting)
     {
-        _queue.Enqueue(req);
-        // Raise() is documented as safe to call from any thread.
-        _externalEvent?.Raise();
+        var cancelled = _slot.SetAccepting(accepting);
+        cancelled?.Completion.TrySetResult(JsonResult.Error("cancelled", "Bridge stopped before execution."));
+    }
+
+    private async Task<JsonObject> Enqueue(PendingRequest req)
+    {
+        if (!_slot.TrySchedule(req, () => _externalEvent?.Raise() is ExternalEventRequest.Accepted or ExternalEventRequest.Pending))
+            return JsonResult.Error("busy", "The bridge is stopped, busy, or Revit declined the request.");
+
+        using var timer = new CancellationTokenSource();
+        try
+        {
+            var deadline = Task.Delay(BridgeTiming.CommandWaitMilliseconds, timer.Token);
+            if (await Task.WhenAny(req.Completion.Task, deadline).ConfigureAwait(false) == deadline)
+            {
+                if (_slot.Cancel(req))
+                    return JsonResult.Error("cancelled", "Request expired before execution.");
+
+                var grace = Task.Delay(BridgeTiming.CompletionGraceMilliseconds, timer.Token);
+                if (await Task.WhenAny(req.Completion.Task, grace).ConfigureAwait(false) == grace)
+                    return JsonResult.Error("outcome_unknown", "Execution started. Inspect the model before retrying.");
+            }
+            return await req.Completion.Task.ConfigureAwait(false);
+        }
+        finally { timer.Cancel(); }
     }
 
     public void Execute(UIApplication app)
     {
-        // Drain the whole queue in one Revit-thread tick.  Each top-level
-        // request runs in its own try/catch so one bad request can't poison
-        // the others sharing this tick.
-        while (_queue.TryDequeue(out var req))
+        var req = _slot.Take();
+        if (req is null) return;
+        try
         {
+            if (req.Age.ElapsedMilliseconds >= BridgeTiming.CommandWaitMilliseconds)
+            {
+                req.Completion.TrySetResult(JsonResult.Error("cancelled", "Request expired before execution."));
+                return;
+            }
             var sw = Stopwatch.StartNew();
             var stepMs = new List<long>();
             JsonObject result;
@@ -132,6 +156,7 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
             try
             {
                 // preview_required: bind the request BEFORE it runs (a command may touch its params).
+                if (NeedsApproval(req)) DocumentTarget.Verify(req.Document, app);
                 var binding = _approvals is not null && NeedsApproval(req) ? Binding(app, req) : null;
                 var refused = binding is not null && !req.DryRun ? CheckApproval(binding, req, out approval) : null;
                 result = refused ?? req.Kind switch
@@ -150,8 +175,10 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
 
             // Audit after the result is final; it can never change or fail the result.
             WriteAudit(app, req, result, sw.ElapsedMilliseconds, stepMs, approval);
-            req.Completion.SetResult(result);
+            req.Completion.TrySetResult(result);
         }
+        catch (Exception exception) { req.Completion.TrySetException(exception); }
+        finally { _slot.Finish(); }
     }
 
     private JsonObject RunSingle(UIApplication app, string commandName, JsonObject parameters, bool dryRun)
@@ -170,7 +197,7 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
             // we therefore report a no-op instead of mutating UI state.
             if (dryRun && command.Execution == ExecutionKind.UiAction)
             {
-                return JsonResult.Success(new JsonObject
+                var skipped = JsonResult.Success(new JsonObject
                 {
                     ["dryRun"] = true,
                     ["committed"] = false,
@@ -178,12 +205,19 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                     ["changeSummary"] =
                         $"Dry-run: UI action '{commandName}' not executed (UI changes cannot be rolled back).",
                 });
+                skipped["previewKind"] = "skipped";
+                skipped["executed"] = false;
+                skipped["committed"] = false;
+                return skipped;
             }
 
             try
             {
                 var data = command.Execute(ctx);
                 var result = JsonResult.Success(data);
+                result["previewKind"] = "none";
+                result["executed"] = true;
+                result["committed"] = false;
                 if (dryRun) result["dryRun"] = true;
                 return result;
             }
@@ -216,6 +250,8 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                 // so the caller can preview what *would* have happened.
                 if (tx.HasStarted() && !tx.HasEnded()) tx.RollBack();
                 var result = JsonResult.Success(data);
+                result["previewKind"] = "rollback";
+                result["executed"] = true;
                 result["dryRun"] = true;
                 result["committed"] = false;
                 return result;
@@ -227,9 +263,19 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
 
             // A commit Revit rolled back is a failure no matter what the command reports.
             if (status != TransactionStatus.Committed)
-                return CommitFailures.Rejected(status.ToString(), recorder.Failures);
+            {
+                var rejected = CommitFailures.Rejected(status.ToString(), recorder.Failures);
+                rejected["previewKind"] = "none";
+                rejected["executed"] = true;
+                rejected["committed"] = false;
+                rejected["rolledBack"] = true;
+                return rejected;
+            }
 
             var envelope = JsonResult.Success(data);
+            envelope["previewKind"] = "none";
+            envelope["executed"] = true;
+            envelope["committed"] = true;
             CommitFailures.Annotate(data as JsonObject ?? envelope, recorder.Failures);
             if (data is not JsonObject obj) return envelope;
 
@@ -311,6 +357,9 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                 ["count"] = resolved.Count,
                 ["results"] = roResults,
             });
+            roEnvelope["previewKind"] = "none";
+            roEnvelope["executed"] = true;
+            roEnvelope["committed"] = false;
             if (dryRun) roEnvelope["dryRun"] = true;
             return roEnvelope;
         }
@@ -320,6 +369,8 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
             ?? throw new InvalidOperationException("Batch requires an active Revit document.");
         var results = new JsonArray();
         var hadFailure = false;
+        var succeeded = new List<(int Index, bool Write)>();
+        var failed = new List<int>();
         // Successful steps whose data can carry a read-back: (index, command, context, data).
         var verifiable = new List<(int Index, string Name, IRevitCommand Cmd, CommandContext Ctx, JsonObject Data)>();
 
@@ -339,11 +390,14 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                 JsonObject stepEnvelope;
                 try
                 {
+                    using var stepTransaction = new BatchStepTransaction(doc,
+                        !stopOnError && cmd.Execution == ExecutionKind.ModelWrite);
                     var data = cmd.Execute(ctx);
                     stepMs?.Add(swStep.ElapsedMilliseconds);
                     if (cmd.Execution == ExecutionKind.ModelWrite && data is JsonObject written)
                         SideEffects.MarkIfMissing(step.CommandName, written);
                     stepEnvelope = JsonResult.Success(data);
+                    stepTransaction.Commit();
                     if (!dryRun && cmd.Execution == ExecutionKind.ModelWrite && data is JsonObject vdata)
                         verifiable.Add((i, step.CommandName, cmd, ctx, vdata));
                 }
@@ -351,6 +405,7 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                 {
                     stepMs?.Add(swStep.ElapsedMilliseconds);
                     hadFailure = true;
+                    failed.Add(i);
                     stepEnvelope = Failed(ex);
                     stepEnvelope["index"] = i;
                     stepEnvelope["command"] = step.CommandName;
@@ -368,6 +423,11 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                                 ["message"] = $"Batch aborted at step {i} ('{step.CommandName}'): {ex.Message}",
                             },
                             ["committed"] = false,
+                            ["rolledBack"] = true,
+                            ["previewKind"] = "none",
+                            ["executedSteps"] = Indices(succeeded.Select(step => step.Index)),
+                            ["committedSteps"] = new JsonArray(),
+                            ["failedSteps"] = Indices([i]),
                             ["results"] = results,
                         };
                     }
@@ -377,6 +437,7 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                 {
                     stepMs?.Add(swStep.ElapsedMilliseconds);
                     hadFailure = true;
+                    failed.Add(i);
                     stepEnvelope = JsonResult.Error("step_failed", ex.Message, ex.GetType().FullName);
                     stepEnvelope["index"] = i;
                     stepEnvelope["command"] = step.CommandName;
@@ -394,6 +455,11 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                                 ["message"] = $"Batch aborted at step {i} ('{step.CommandName}'): {ex.Message}",
                             },
                             ["committed"] = false,
+                            ["rolledBack"] = true,
+                            ["previewKind"] = "none",
+                            ["executedSteps"] = Indices(succeeded.Select(step => step.Index)),
+                            ["committedSteps"] = new JsonArray(),
+                            ["failedSteps"] = Indices([i]),
                             ["results"] = results,
                         };
                     }
@@ -401,6 +467,7 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
                 }
                 stepEnvelope["index"] = i;
                 stepEnvelope["command"] = step.CommandName;
+                succeeded.Add((i, cmd.Execution == ExecutionKind.ModelWrite));
                 results.Add(stepEnvelope);
             }
 
@@ -445,13 +512,25 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
 
         var batchResult = new JsonObject
         {
-            ["ok"] = true,
+            ["ok"] = !hadFailure,
             ["committed"] = !dryRun,
+            ["rolledBack"] = dryRun,
+            ["previewKind"] = dryRun ? "rollback" : "none",
+            ["executed"] = succeeded.Count > 0,
             ["count"] = resolved.Count,
             ["hadFailures"] = hadFailure,
+            ["partial"] = hadFailure && !dryRun,
+            ["executedSteps"] = Indices(succeeded.Select(step => step.Index)),
+            ["committedSteps"] = Indices(dryRun
+                ? Array.Empty<int>()
+                : succeeded.Where(step => step.Write).Select(step => step.Index)),
+            ["failedSteps"] = Indices(failed),
             ["results"] = results,
         };
-        if (dryRun) batchResult["dryRun"] = true;
+        if (dryRun)
+        {
+            batchResult["dryRun"] = true;
+        }
         if (!dryRun) CommitFailures.Annotate(batchResult, recorder.Failures);
         return batchResult;
     }
@@ -462,6 +541,9 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
         if (ex.Details is not null) envelope["data"] = ex.Details;
         return envelope;
     }
+
+    private static JsonArray Indices(IEnumerable<int> indices)
+        => new(indices.Select(index => (JsonNode)JsonValue.Create(index)!).ToArray());
 
     private static JsonObject BatchRejected(TransactionStatus status, CommitFailureRecorder recorder, JsonArray results)
     {
@@ -668,6 +750,8 @@ public sealed class RevitMCPExternalEventHandler : IExternalEventHandler
 
     private sealed class PendingRequest
     {
+        public Stopwatch Age { get; } = Stopwatch.StartNew();
+        public Document? Document { get; } = DocumentTarget.Current;
         public RequestKind Kind { get; }
         public string CommandName { get; }
         public JsonObject Parameters { get; }

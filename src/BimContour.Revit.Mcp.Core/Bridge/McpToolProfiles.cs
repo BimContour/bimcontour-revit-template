@@ -58,13 +58,13 @@ public sealed class McpToolProfileDefinition
 }
 
 /// <summary>
-///     The role profiles of the MCP window. The power mode is the default of a fresh installation: all
-///     catalogued commands, the modifying-commands switch and <c>send_code</c> are enabled. The other
+///     The role profiles of the MCP window. A fresh installation uses audit mode. In power mode all
+///     catalogued commands, and the modifying-commands switch are enabled; code execution needs session opt-in. The other
 ///     profiles narrow that surface; the user can still turn any command on or off individually.
 /// </summary>
 public static class McpToolProfiles
 {
-    /// <summary>All commands, model modification and <c>send_code</c> are enabled.</summary>
+    /// <summary>All commands and model modification are enabled; <c>send_code</c> still needs a session opt-in.</summary>
     public const string Power = "power";
 
     /// <summary>Read-only audit baseline.</summary>
@@ -179,8 +179,8 @@ public static class McpToolProfiles
                 Power,
                 new ToolText("Режим силы", "Power mode"),
                 new ToolText(
-                    "Все команды, изменение модели и выполнение C#-кода (send_code) включены.",
-                    "All commands, model modification and C# code execution (send_code) are enabled."),
+                    "Все команды и изменение модели. Выполнение C#-кода (send_code) включается отдельно на текущий сеанс.",
+                    "All commands and model modification. C# code execution (send_code) is enabled separately for the current session."),
                 allowModifyingCommands: true,
                 allowCodeExecution: true,
                 all),

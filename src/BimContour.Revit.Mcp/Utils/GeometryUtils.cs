@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 #nullable disable
 // 
 //                       RevitAPI-Solutions
@@ -202,10 +203,10 @@ public static class GeometryUtils
     /// <returns>Intersection point or null if none</returns>
     public static XYZ FindIntersection(Line line1, Line line2)
     {
-#if REVIT2027_OR_GREATER
+#if REVIT2026_OR_GREATER || REVIT2027_OR_GREATER
         // Revit 2027 replaced the out-array overload with CurveIntersectResult (the 2026- API is
         // gone from the assembly), so the same result is read through the new shape.
-        using var result = line1.Intersect(line2, CurveIntersectResultOption.Simple);
+        using var result = line1.Intersect(line2, CurveIntersectResultOption.Detailed);
         if (result.Result != SetComparisonResult.Overlap) return null;
 
         var overlaps = result.GetOverlaps();

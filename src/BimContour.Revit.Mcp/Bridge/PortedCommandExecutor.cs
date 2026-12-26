@@ -50,6 +50,9 @@ public sealed class PortedCommandExecutor : IPortedCommandInvoker, IDisposable
     public bool IsBusy => Volatile.Read(ref _inFlight) > 0;
 
     /// <inheritdoc />
+    public Ported.MutationMode MutationMode => _handler.MutationMode;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> PackCommandNames => _registry.Packs.SelectMany(report => report.Commands).ToList();
 
     /// <summary>Runs one ported command and waits for its result envelope.</summary>
@@ -129,7 +132,13 @@ public sealed class PortedCommandExecutor : IPortedCommandInvoker, IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => _externalEvent.Dispose();
+    public void AcceptRequests(bool accepting) => _handler.AcceptRequests(accepting);
+
+    public void Dispose()
+    {
+        AcceptRequests(false);
+        _externalEvent.Dispose();
+    }
 
     /// <summary>Accepts the MCP tool name and the bare HTTP command name of the ported kernel.</summary>
     private static string BareName(string? commandName)

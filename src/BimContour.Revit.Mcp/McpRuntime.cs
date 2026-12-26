@@ -31,6 +31,11 @@ public sealed class McpRuntime : IDisposable
     private McpSkillExecutor? _skillExecutor;
     private PortedCommandExecutor? _portedExecutor;
     private Ported.DialogMonitor? _dialogMonitor;
+    private UIApplication? _targetApplication;
+
+    private static void OnViewActivated(object? sender, Autodesk.Revit.UI.Events.ViewActivatedEventArgs args)
+        => DocumentTarget.Activate(args.CurrentActiveView?.Document);
+
     private UIApplication? _dialogApplication;
     private readonly McpSkillCatalog _skillCatalog;
     private bool _initialized;
@@ -47,6 +52,10 @@ public sealed class McpRuntime : IDisposable
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerFactory = loggerFactory ?? throw new ArgumentNullException(nameof(loggerFactory));
         _settings = store.Load();
+        if (store.LastLoadFailed)
+            _logger.LogWarning(
+                "MCP settings could not be read ({Error}). Using the read-only Audit defaults; the previous file is preserved as a backup on the next save.",
+                store.LastLoadError);
         _skillCatalog = new McpSkillCatalog(loggerFactory.CreateLogger<McpSkillCatalog>());
     }
 
@@ -119,6 +128,9 @@ public sealed class McpRuntime : IDisposable
         {
             if (_initialized) return;
 
+            _targetApplication = uiApplication;
+            DocumentTarget.Activate(uiApplication.ActiveUIDocument?.Document);
+            uiApplication.ViewActivated += OnViewActivated;
             _isRussian = isRussian;
             BimContourSkillContext.IsRussian = isRussian;
 
@@ -204,6 +216,7 @@ public sealed class McpRuntime : IDisposable
         if (server is null) return false;
 
         var started = TryStart(server, _settings.Mcp.Port);
+        _portedExecutor?.AcceptRequests(started);
         if (started) WriteDiscovery(server);
         else DeleteDiscovery(server);
 
@@ -216,6 +229,7 @@ public sealed class McpRuntime : IDisposable
     {
         var server = Server;
         if (server is { IsRunning: true }) DeleteDiscovery(server);
+        _portedExecutor?.AcceptRequests(false);
         server?.Stop();
         RaiseChanged();
     }
@@ -278,7 +292,7 @@ public sealed class McpRuntime : IDisposable
                 foreach (var pair in profile.CreatePermissions()) permissions[pair.Key] = pair.Value;
                 _settings.Mcp.ToolPermissions = permissions;
                 _settings.Mcp.AllowModifyingCommands = profile.AllowModifyingCommands;
-                _settings.Mcp.AllowCodeExecution = profile.AllowCodeExecution;
+                _settings.Mcp.AllowCodeExecution &= profile.AllowCodeExecution;
             }
 
             _store.Save(_settings);
@@ -333,9 +347,14 @@ public sealed class McpRuntime : IDisposable
         if (restart && Server is { } server)
         {
             DeleteDiscovery(server);
+            _portedExecutor?.AcceptRequests(false);
             server.Stop();
 
-            if (TryStart(server, port)) WriteDiscovery(server);
+            if (TryStart(server, port))
+            {
+                _portedExecutor?.AcceptRequests(true);
+                WriteDiscovery(server);
+            }
             else error = server.LastError;
         }
 
@@ -354,6 +373,8 @@ public sealed class McpRuntime : IDisposable
             server.Dispose();
         }
 
+        if (_targetApplication is not null) _targetApplication.ViewActivated -= OnViewActivated;
+        DocumentTarget.Activate(null);
         _skillExecutor?.Dispose();
         _skillExecutor = null;
         _portedExecutor?.Dispose();

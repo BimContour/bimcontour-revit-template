@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 #nullable disable
 using Autodesk.Revit.DB;
 

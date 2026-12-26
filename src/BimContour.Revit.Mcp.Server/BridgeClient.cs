@@ -26,6 +26,7 @@ internal sealed class BridgeClient
 {
     private readonly int _port;
     private readonly string? _token;
+    private string? _documentId;
     private readonly object _gate = new();
 
     public BridgeClient(int port, string? token = null)
@@ -39,6 +40,10 @@ internal sealed class BridgeClient
     {
         lock (_gate)
         {
+            var status = method == "bridge_status";
+            var discovery = status || method is "list_commands" or "bridge_capabilities";
+            if (!discovery && _documentId is null)
+                Send("bridge_status", null);
             using var client = new TcpClient();
 
             // The client must outwait every server-side wait (command, skill, code script), otherwise
@@ -63,6 +68,7 @@ internal sealed class BridgeClient
                 ["method"] = method
             };
 
+            if (!discovery && _documentId is not null) request["documentId"] = _documentId;
             if (arguments is not null) request["params"] = arguments;
 
             // The bridge rejects a request without the session token published in the discovery file.
@@ -83,6 +89,9 @@ internal sealed class BridgeClient
                     throw new BridgeException(message);
                 }
 
+                if (status) _documentId = response["result"]?["documentId"]?.Value<string>();
+                if (method == "activate_document" || (method == "invoke_command" && arguments?["commandName"]?.Value<string>() == "activate_document"))
+                    _documentId = null;
                 return response["result"] ?? JValue.CreateNull();
             }
             catch (BridgeException)
@@ -95,6 +104,11 @@ internal sealed class BridgeClient
                     $"The Revit bridge did not answer within {BridgeTiming.ClientResponseMilliseconds / 1000} s or the connection failed: {exception.Message}");
             }
         }
+    }
+
+    public void ResetDocument()
+    {
+        lock (_gate) _documentId = null;
     }
 
     private static JObject ReadResponse(NetworkStream stream)

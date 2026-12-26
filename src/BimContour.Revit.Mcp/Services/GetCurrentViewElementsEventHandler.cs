@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 #nullable disable
 using Autodesk.Revit.UI;
 using BimContour.Revit.Mcp.Bridge;
@@ -107,44 +108,18 @@ namespace BimContour.Revit.Mcp.Services
                     .WhereElementIsNotElementType();
 
                 // 获取所有元素
-                IList<Element> elements = collector.ToElements();
-
-                // 按类别筛选
                 if (allCategories.Count > 0)
                 {
-                    // 转换字符串类别为枚举
-                    List<BuiltInCategory> builtInCategories = new List<BuiltInCategory>();
-                    foreach (string categoryName in allCategories)
-                    {
-                        if (Enum.TryParse(categoryName, out BuiltInCategory category))
-                        {
-                            builtInCategories.Add(category);
-                        }
-                    }
-                    // 如果成功解析了类别，则使用类别过滤器
-                    if (builtInCategories.Count > 0)
-                    {
-                        ElementMulticategoryFilter categoryFilter = new ElementMulticategoryFilter(builtInCategories);
-                        elements = new FilteredElementCollector(doc, activeView.Id)
-                            .WhereElementIsNotElementType()
-                            .WherePasses(categoryFilter)
-                            .ToElements();
-                    }
+                    var categories = allCategories.Select(name =>
+                        Enum.TryParse<BuiltInCategory>(name, true, out var category) && Enum.IsDefined(typeof(BuiltInCategory), category)
+                            ? category : throw new ArgumentException($"Unknown category: {name}")).Distinct().ToList();
+                    collector.WherePasses(new ElementMulticategoryFilter(categories));
                 }
 
-                // 过滤隐藏的元素
-                if (!_includeHidden)
-                {
-                    elements = elements.Where(e => !e.IsHidden(activeView)).ToList();
-                }
+                IEnumerable<Element> elements = collector;
+                if (!_includeHidden) elements = elements.Where(e => !e.IsHidden(activeView));
+                if (_limit > 0) elements = elements.Take(_limit);
 
-                // 限制返回数量
-                if (_limit > 0 && elements.Count > _limit)
-                {
-                    elements = elements.Take(_limit).ToList();
-                }
-
-                // 构建结果
                 var elementInfos = elements.Select(e => new ElementInfo
                 {
 #if REVIT2024_OR_GREATER
@@ -173,7 +148,7 @@ namespace BimContour.Revit.Mcp.Services
             }
             catch (Exception ex)
             {
-                TaskDialog.Show("error", ex.Message);
+                throw new InvalidOperationException("Could not read view elements.", ex);
             }
             finally
             {

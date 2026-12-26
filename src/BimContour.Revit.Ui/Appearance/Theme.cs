@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 using System.Collections;
 using System.Windows;
 using System.Windows.Threading;

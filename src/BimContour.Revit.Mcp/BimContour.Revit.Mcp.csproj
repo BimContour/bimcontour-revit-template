@@ -24,6 +24,9 @@
     <PropertyGroup Condition="$(Configuration.Contains('R24')) or $(Configuration.Contains('R25')) or $(Configuration.Contains('R26')) or $(Configuration.Contains('R27'))">
         <DefineConstants>$(DefineConstants);REVIT2022_OR_GREATER;REVIT2023_OR_GREATER;REVIT2024_OR_GREATER</DefineConstants>
     </PropertyGroup>
+    <PropertyGroup Condition="$(Configuration.Contains('R26'))">
+        <DefineConstants>$(DefineConstants);REVIT2026_OR_GREATER</DefineConstants>
+    </PropertyGroup>
     <PropertyGroup Condition="$(Configuration.Contains('R27'))">
         <DefineConstants>$(DefineConstants);REVIT2027_OR_GREATER</DefineConstants>
     </PropertyGroup>
@@ -55,7 +58,7 @@
 
         <!-- The command set ported from KenLP/RevitMCPServer (Ported/) speaks System.Text.Json.Nodes.
              It is mixed with the Newtonsoft bridge only at the adapter boundary. -->
-        <PackageReference Include="System.Text.Json"/>
+        <PackageReference Include="System.Text.Json" Condition="!$(Configuration.Contains('R27'))"/>
 
         <!-- Development Dependencies -->
         <PackageReference Include="JetBrains.Annotations" PrivateAssets="all"/>

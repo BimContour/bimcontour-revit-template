@@ -22,6 +22,12 @@ public sealed class JsonSettingsStore<T> where T : class, new()
     private readonly string _filePath;
     private readonly Func<T, T>? _normalize;
 
+    /// <summary>Whether the last <see cref="Load" /> had to fall back because the file could not be read.</summary>
+    public bool LastLoadFailed { get; private set; }
+
+    /// <summary>The diagnostic of the failed read, when <see cref="LastLoadFailed" /> is true.</summary>
+    public string? LastLoadError { get; private set; }
+
     /// <param name="subfolder">The folder under the shared data root, e.g. the plugin name.</param>
     /// <param name="fileName">The settings file name.</param>
     /// <param name="normalize">
@@ -41,6 +47,8 @@ public sealed class JsonSettingsStore<T> where T : class, new()
     /// </summary>
     public T Load()
     {
+        LastLoadFailed = false;
+        LastLoadError = null;
         T settings;
         if (!File.Exists(_filePath))
         {
@@ -53,8 +61,11 @@ public sealed class JsonSettingsStore<T> where T : class, new()
                 using var stream = File.OpenRead(_filePath);
                 settings = Serializer().ReadObject(stream) as T ?? new T();
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                LastLoadFailed = true;
+                LastLoadError = exception.Message;
+                System.Diagnostics.Trace.TraceWarning("Could not read settings {0}: {1}", _filePath, exception.Message);
                 settings = new T();
             }
         }
@@ -72,7 +83,17 @@ public sealed class JsonSettingsStore<T> where T : class, new()
         Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
         using var stream = new MemoryStream();
         Serializer().WriteObject(stream, settings);
-        File.WriteAllBytes(_filePath, stream.ToArray());
+        var temporary = _filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllBytes(temporary, stream.ToArray());
+            try { File.Move(temporary, _filePath); }
+            catch (IOException) when (File.Exists(_filePath))
+            {
+                File.Replace(temporary, _filePath, _filePath + ".bak");
+            }
+        }
+        finally { File.Delete(temporary); }
     }
 
     private T Normalize(T settings) => _normalize?.Invoke(settings) ?? settings;

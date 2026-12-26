@@ -13,6 +13,7 @@
              identity must stay shared) and is never set in Release/CI builds. -->
         <AssemblyVersion Condition="'$(DevStamp)' != ''">$(Version).$(DevStamp)</AssemblyVersion>
         <AssemblyVersion Condition="'$(DevStamp)' == ''">$(Version).0</AssemblyVersion>
+        <AssemblyVersion Condition="'$(MSBuildProjectName)' == 'BimContour.Revit.Platform' or '$(MSBuildProjectName)' == 'BimContour.Revit.HotReload.Core'">$(Version).0</AssemblyVersion>
         <FileVersion>$(Version).0</FileVersion>
         <!--
             Hot reload of the plugin modules and the shared UI (src/BimContour.Revit.Platform/HotReload):

@@ -9,11 +9,11 @@ namespace BimContour.Revit.Mcp.Server;
 /// <summary>One live Revit bridge session discovered on this machine.</summary>
 internal sealed class BridgeSession
 {
-    public BridgeSession(BridgeDiscovery discovery)
+    public BridgeSession(BridgeDiscovery discovery, bool? alive = null)
     {
         Discovery = discovery;
         Client = new BridgeClient(discovery.Port, discovery.Token);
-        IsAlive = IsRevitProcessAlive(discovery.ProcessId);
+        IsAlive = alive ?? IsRevitProcessAlive(discovery.ProcessId);
     }
 
     /// <summary>The published discovery record.</summary>
@@ -60,18 +60,22 @@ internal sealed class BridgeSessionCatalog
     private readonly string? _initialSelection;
     private readonly BridgeClient? _legacyBridge;
 
+    private readonly Func<IEnumerable<BridgeSession>> _discover;
     private List<BridgeSession> _sessions = new();
     private BridgeSession? _selected;
     private bool _legacyActive;
+    private bool _initialRefreshDone;
 
     /// <summary>Creates the catalogue and resolves the initial selection.</summary>
     /// <param name="explicitBridge">A client pinned by an explicit <c>--port</c>, or null.</param>
     /// <param name="initialSelection">A session id / pid / <c>latest</c> from <c>--bridge</c>, or null.</param>
-    public BridgeSessionCatalog(BridgeClient? explicitBridge, string? initialSelection = null)
+    public BridgeSessionCatalog(BridgeClient? explicitBridge, string? initialSelection = null,
+        Func<IEnumerable<BridgeSession>>? discover = null)
     {
         _explicitBridge = explicitBridge;
         _initialSelection = initialSelection;
         _legacyBridge = explicitBridge is null ? LegacyClient() : null;
+        _discover = discover ?? (() => BridgeDiscovery.LoadSessions().Select(record => new BridgeSession(record)));
         Refresh();
     }
 
@@ -98,28 +102,41 @@ internal sealed class BridgeSessionCatalog
     {
         lock (_gate)
         {
-            _sessions = BridgeDiscovery.LoadSessions()
-                .Select(discovery => new BridgeSession(discovery))
+            _sessions = _discover()
                 .OrderByDescending(session => session.IsAlive)
                 .ThenByDescending(session => session.Discovery.StartedAt)
                 .ToList();
 
-            if (_selected is not null)
-                _selected = _sessions.FirstOrDefault(session => session.Id == _selected.Id && session.IsAlive);
+            if (_selected is not null && !_sessions.Any(session => session.Id == _selected.Id
+                    && session.Discovery.Token == _selected.Discovery.Token && session.IsAlive))
+                _selected = null;
 
-            if (_explicitBridge is null && _selected is null && !string.IsNullOrWhiteSpace(_initialSelection))
-                TrySelectCore(_initialSelection!);
-
-            if (_explicitBridge is null && _selected is null)
+            if (!_initialRefreshDone)
             {
-                var alive = _sessions.Where(session => session.IsAlive).ToList();
-                if (alive.Count == 1) _selected = alive[0];
+                _initialRefreshDone = true;
+                if (_explicitBridge is null && _selected is null)
+                {
+                    if (!string.IsNullOrWhiteSpace(_initialSelection))
+                    {
+                        TrySelectCore(_initialSelection);
+                    }
+                    else
+                    {
+                        var alive = _sessions.Where(session => session.IsAlive).ToList();
+                        if (alive.Count == 1) _selected = alive[0];
+                    }
+                }
+
+                // Auto-selection is a one-time bootstrap decision. A later disappearance, or an
+                // initially ambiguous set that later shrinks to one process, requires an explicit
+                // select_bridge call.
             }
 
             // The single legacy file is used only while no session file exists at all: otherwise it
             // belongs to whichever Revit started last and would silently target the wrong model.
             _legacyActive = _explicitBridge is null
                             && _selected is null
+                            && string.IsNullOrWhiteSpace(_initialSelection)
                             && _sessions.Count == 0
                             && _legacyBridge is not null;
         }
@@ -144,6 +161,8 @@ internal sealed class BridgeSessionCatalog
                 return true;
             }
 
+            _selected = null;
+            _legacyActive = false;
             var known = _sessions.Count == 0
                 ? "none"
                 : string.Join(", ", _sessions.Select(session => session.Id));

@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "BimContour",
+  "identity": "BimContour Revit Module",
+  "name": "BimContour Revit Module",
+  "shortName": "bim-revit-module",
+  "sourceName": "ExampleModule",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "PlatformName": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "BimContour",
+      "replaces": "PlatformBrand",
+      "fileRename": "PlatformBrand"
+    }
+  }
+}

@@ -1,6 +1,8 @@
 <Project Sdk="Nice3point.Revit.Sdk">
 
     <PropertyGroup>
+        <BimContourIncludeMcp Condition="'$(BimContourIncludeMcp)' == ''">true</BimContourIncludeMcp>
+        <BimContourIncludeRibbonSettings Condition="'$(BimContourIncludeRibbonSettings)' == ''">true</BimContourIncludeRibbonSettings>
         <LaunchRevit>true</LaunchRevit>
         <EnableDynamicLoading>true</EnableDynamicLoading>
         <Configurations>Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
@@ -56,9 +58,9 @@
              safe for the host payload policy. -->
         <ProjectReference Include="..\BimContour.Revit.Ui\BimContour.Revit.Ui.csproj"/>
         <ProjectReference Include="..\BimContour.Revit.Platform\BimContour.Revit.Platform.csproj"/>
-        <ProjectReference Include="..\BimContour.Revit.RibbonSettings\BimContour.Revit.RibbonSettings.csproj"/>
+        <ProjectReference Condition="'$(BimContourIncludeRibbonSettings)' == 'true'" Include="..\BimContour.Revit.RibbonSettings\BimContour.Revit.RibbonSettings.csproj"/>
         <ProjectReference Include="..\BimContour.Revit.Sample\BimContour.Revit.Sample.csproj"/>
-        <ProjectReference Include="..\BimContour.Revit.Mcp\BimContour.Revit.Mcp.csproj"/>
+        <ProjectReference Condition="'$(BimContourIncludeMcp)' == 'true'" Include="..\BimContour.Revit.Mcp\BimContour.Revit.Mcp.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -76,7 +78,7 @@
                  CopyToOutputDirectory="PreserveNewest"
                  CopyToPublishDirectory="PreserveNewest"
                  PublishDirectory="docs-for-user\Sample"/>
-        <Content Include="..\BimContour.Revit.Mcp\docs-for-user\**\*.md"
+        <Content Condition="'$(BimContourIncludeMcp)' == 'true'" Include="..\BimContour.Revit.Mcp\docs-for-user\**\*.md"
                  LinkBase="docs-for-user\Mcp"
                  CopyToOutputDirectory="PreserveNewest"
                  CopyToPublishDirectory="PreserveNewest"
@@ -175,16 +177,6 @@
               DestinationFiles="$(_AddinsRoot)\$(AssemblyName).addin" />
 
         <Message Text="$(AssemblyName) (Debug) -> $(_VersionedDir)" Importance="high" />
-    </Target>
-
-    <!-- Debug clean: remove the stamped folders and the generated manifest.
-         Best-effort: a running Revit locks the active DLL, so ignore locked files. -->
-    <Target Name="CleanVersionedAddin"
-            AfterTargets="Clean"
-            Condition="$(Configuration.Contains('Debug'))">
-
-        <RemoveDir Directories="$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)\$(AssemblyName)" ContinueOnError="true" />
-        <Delete Files="$(AppData)\Autodesk\Revit\Addins\$(RevitVersion)\$(AssemblyName).addin" ContinueOnError="true" />
     </Target>
 
 </Project>

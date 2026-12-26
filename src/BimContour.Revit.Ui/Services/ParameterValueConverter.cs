@@ -1,3 +1,4 @@
+//-:cnd:noEmit
 using System;
 using System.Globalization;
 using Autodesk.Revit.DB;
