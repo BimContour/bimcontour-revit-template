@@ -78,9 +78,11 @@ internal static class DashboardCommandRunner
             if (instance is not HotCommand command)
                 return "failed: The command does not derive from HotCommand.";
 
-            if (command is IExternalCommandAvailability availability
-                && !availability.IsCommandAvailable(application, new CategorySet()))
-                return "unavailable";
+            if (command is IExternalCommandAvailability availability)
+            {
+                using var selectedCategories = new CategorySet();
+                if (!availability.IsCommandAvailable(application, selectedCategories)) return "unavailable";
+            }
 
             // Normal routing: load and run the newest dev build when one exists; otherwise run the
             // instance from the build this row describes. Commands in byte-loaded builds have no
