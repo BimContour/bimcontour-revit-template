@@ -144,6 +144,11 @@ public class Application : ExternalApplication
             }
         }
 
+        // The panels above are pre-created to keep the declared left-to-right order. Hide the
+        // predefined groups that no loaded module populated, so an otherwise empty Semantic model
+        // or Model caption does not occupy the ribbon in a template that only uses Main/Parameters.
+        BimContourPanel.HideEmptyPanels();
+
         // The ribbon-settings module owns its «Настройка ленты» button and the live button layout;
         // its OnUiApplicationAvailable callback applies the saved layout after this startup finishes.
 
@@ -259,7 +264,7 @@ public class Application : ExternalApplication
     {
         var isRussian = Application.IsRussian();
         foreach (var group in BimContourGroups.Ordered)
-            BimContourPanel.GetOrCreatePanel(Application, group.Resolve(isRussian));
+            BimContourPanel.PrecreatePanel(Application, group.Resolve(isRussian));
     }
 
     private void DeliverUiApplication()

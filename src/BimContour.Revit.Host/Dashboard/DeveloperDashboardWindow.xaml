@@ -318,7 +318,19 @@
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" TextWrapping="Wrap" />
+                <TextBlock
+                    Grid.Column="1"
+                    Text="{Binding FreshnessMessage}"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Grid>
         </Border>
     </Grid>
 </windows:PluginWindow>

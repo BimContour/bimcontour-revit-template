@@ -618,6 +618,21 @@ internal static class RibbonLayout
 
     private static void ApplyLayout()
     {
+        // Destination panels may be hidden after startup because they were empty. Make every
+        // predefined panel available while moving live buttons, then hide the ones that remain empty.
+        foreach (var group in Groups)
+        {
+            if (group.Panel is null) continue;
+            try
+            {
+                group.Panel.Visible = true;
+            }
+            catch (Exception exception)
+            {
+                RibbonSettingsLog.Write($"RibbonSettings: не удалось показать группу «{group.Title}» перед раскладкой: {exception}");
+            }
+        }
+
         foreach (var button in Buttons)
         {
             try
@@ -648,6 +663,31 @@ internal static class RibbonLayout
                 {
                     RibbonSettingsLog.Write($"RibbonSettings: не удалось восстановить группу «{group.Title}»: {fallbackException}");
                 }
+            }
+        }
+
+        SyncGroupVisibility();
+    }
+
+    /// <summary>
+    ///     A predefined group is visible only while it owns at least one button that is not hidden by
+    ///     the user. Empty groups stay available in the catalog so a button can be moved into them.
+    /// </summary>
+    private static void SyncGroupVisibility()
+    {
+        foreach (var group in Groups)
+        {
+            if (group.Panel is null) continue;
+            try
+            {
+                var hasVisibleButtons = Buttons.Any(button =>
+                    !Hidden.Contains(button.CommandName)
+                    && string.Equals(EffectiveGroupKey(button), group.Key, StringComparison.Ordinal));
+                group.Panel.Visible = hasVisibleButtons;
+            }
+            catch (Exception exception)
+            {
+                RibbonSettingsLog.Write($"RibbonSettings: не удалось обновить видимость группы «{group.Title}»: {exception}");
             }
         }
     }

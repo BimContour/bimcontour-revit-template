@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Autodesk.Revit.UI;
 using BimContour.Revit.Ui.HotReload;
 
@@ -20,6 +21,7 @@ public static class BimContourPanel
     public const string TabName = "BimContour";
 
     private static readonly Dictionary<string, RibbonPanel> Panels = new(StringComparer.Ordinal);
+    private static readonly HashSet<string> UsedPanels = new(StringComparer.Ordinal);
 
     /// <summary>
     ///     Returns the panel with the given (already localized) name, creating the tab and the panel
@@ -29,6 +31,30 @@ public static class BimContourPanel
     /// <param name="application">The controlled application whose ribbon hosts the tab.</param>
     /// <param name="panelName">The localized panel name; the identity under which modules of one group share the panel.</param>
     public static RibbonPanel GetOrCreatePanel(UIControlledApplication application, string panelName)
+    {
+        var panel = EnsurePanel(application, panelName);
+        lock (Panels)
+        {
+            // Remember that a real module asked for this group. The host pre-creates all panels for
+            // stable ordering without marking them used; HideEmptyPanels hides only unused groups.
+            UsedPanels.Add(panelName);
+        }
+
+        // A module arriving after startup (new deploy folder or a late hot build) makes its group
+        // visible again.
+        Show(panel);
+        return panel;
+    }
+
+    /// <summary>
+    ///     Creates a predefined group panel in the declared order without marking it as used. The
+    ///     host calls this for every <see cref="BimContourGroups.Ordered"/> entry before modules run;
+    ///     <see cref="HideEmptyPanels"/> later hides the ones no module requested.
+    /// </summary>
+    public static RibbonPanel PrecreatePanel(UIControlledApplication application, string panelName)
+        => EnsurePanel(application, panelName);
+
+    private static RibbonPanel EnsurePanel(UIControlledApplication application, string panelName)
     {
         if (application is null) throw new ArgumentNullException(nameof(application));
         if (string.IsNullOrWhiteSpace(panelName)) throw new ArgumentException("Panel name must not be empty.", nameof(panelName));
@@ -60,6 +86,36 @@ public static class BimContourPanel
         }
 
         return panel;
+    }
+
+    /// <summary>
+    ///     Hides predefined group panels that no module requested. The host still creates all panels
+    ///     in the declared order so modules load-order independent, but a template that only uses
+    ///     some groups must not show empty captions on the ribbon. Call after plugin startup; a later
+    ///     <see cref="GetOrCreatePanel"/> makes its group visible, and RibbonSettings synchronizes
+    ///     visibility after moving or hiding buttons.
+    /// </summary>
+    public static void HideEmptyPanels()
+    {
+        KeyValuePair<string, RibbonPanel>[] snapshot;
+        HashSet<string> used;
+        lock (Panels)
+        {
+            snapshot = Panels.ToArray();
+            used = new HashSet<string>(UsedPanels, StringComparer.Ordinal);
+        }
+
+        foreach (var pair in snapshot)
+        {
+            try
+            {
+                pair.Value.Visible = used.Contains(pair.Key);
+            }
+            catch
+            {
+                // A ribbon diagnostic must never break add-in startup.
+            }
+        }
     }
 
     /// <summary>
@@ -113,5 +169,17 @@ public static class BimContourPanel
         }
 
         return null;
+    }
+
+    private static void Show(RibbonPanel panel)
+    {
+        try
+        {
+            panel.Visible = true;
+        }
+        catch
+        {
+            // The panel may belong to a ribbon that is being rebuilt; visibility is best-effort.
+        }
     }
 }

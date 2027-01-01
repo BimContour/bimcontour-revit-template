@@ -40,6 +40,8 @@ Debug builds receive `-p:DevStamp=N`. Modules and hot-reloadable libraries get a
 
 Each ribbon click is routed by command type: a module with several `HotCommand` classes instantiates the same type from the newest stamped build. The built-in **Developer dashboard** reads host startup diagnostics, loader state (`HotReloadRuntime.GetDiagnostics`) and registered windows (`ModelessWindowRegistry.GetOpenWindows`). It shows loaded versus latest stamps, failures according to their stage, log paths and a Run action for the first eligible command of each module; Run executes through an external event and the normal newest-build route. Diagnostics are in-memory and never change model state.
 
+The host still pre-creates every `BimContourGroups.Ordered` panel to keep ribbon order independent of module load order. Pre-creation does not mark a group as used. After plugin startup `BimContourPanel.HideEmptyPanels` hides predefined groups that no module requested, so a template using only Main and Parameters does not show empty Semantic model or Model captions. `GetOrCreatePanel` marks the group as used and makes it visible again when a late module arrives, and RibbonSettings synchronizes visibility after it moves or hides buttons; existing production groups keep their positions.
+
 ParameterChecker is the complete read-only reference module. Its pure rule engine lives in `BimContour.Revit.ParameterChecker.Core`; the module adapts selected instance parameters, renders a localized filterable results table with selection and settings, and exposes the same rules through a scanned, opt-in MCP skill. Its Core tests run in `make test`. The standalone installer packages Sample, Ribbon Settings, MCP and ParameterChecker only.
 
 ## Adding a module or command

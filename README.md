@@ -89,7 +89,7 @@ Restart Revit after changing the host, platform, abstractions, hot reload runtim
 
 ### Developer dashboard
 
-The host's **Developer dashboard** button opens a modeless diagnostics window without a timer that replaces rows under the pointer. It shows host startup timings, loaded and latest stamps with DLL paths, hot reload state and restart guidance, failures recorded by the host or loader, registered modeless windows and the host/hot-reload/exception logs. Eligible module commands can be run again through an external-event Revit API context and the normal newest-build route; availability is checked with `IExternalCommandAvailability` when implemented. Diagnostics are in-memory and read-only. See [docs/FIRST-RUN.md](docs/FIRST-RUN.md#diagnose-what-is-loaded) for the exact semantics.
+The host's **Developer dashboard** button opens a modeless diagnostics window that refreshes once per second while visible. Only tables whose values changed are rebuilt, so row selection and automation peers stay stable between real state changes. It shows host startup timings, loaded and latest stamps with DLL paths, hot reload state and restart guidance, failures recorded by the host or loader, registered modeless windows and the host/hot-reload/exception logs. The footer separates transient action messages from **Updated at**, which is the completion time of the last actual snapshot. Eligible module commands can be run again through an external-event Revit API context and the normal newest-build route; availability is checked with `IExternalCommandAvailability` when implemented. Diagnostics are in-memory and read-only. See [docs/FIRST-RUN.md](docs/FIRST-RUN.md#diagnose-what-is-loaded) for the exact semantics.
 
 ### ParameterChecker reference module
 

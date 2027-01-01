@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Threading;
 using BimContour.Revit.Ui.Services;
 using BimContour.Revit.Ui.Settings;
 using BimContour.Revit.Ui.Windows;
@@ -10,6 +11,7 @@ public sealed partial class DeveloperDashboardWindow : PluginWindow
 {
     private static readonly JsonSettingsStore<UiSettings> SettingsStore = new("Host", "dashboard.json");
     private readonly DeveloperDashboardViewModel _viewModel;
+    private readonly DispatcherTimer _refreshTimer;
 
     /// <summary>Creates the window for one view model instance.</summary>
     internal DeveloperDashboardWindow(DeveloperDashboardViewModel viewModel)
@@ -26,7 +28,14 @@ public sealed partial class DeveloperDashboardWindow : PluginWindow
         ColumnWidthsPersistence.Track(LogsGrid, "Dashboard.Logs", LoadSettings, SaveSettings);
         ApplyLocalizedHeaders(viewModel.Text);
 
+        _refreshTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _refreshTimer.Tick += OnRefreshTimerTick;
         Activated += OnActivated;
+        IsVisibleChanged += OnIsVisibleChanged;
+        Closed += OnClosed;
     }
 
     /// <inheritdoc />
@@ -61,9 +70,30 @@ public sealed partial class DeveloperDashboardWindow : PluginWindow
         for (var index = 0; index < logHeaders.Length; index++) LogsGrid.Columns[index].Header = logHeaders[index];
     }
 
-    // Refresh on demand and whenever the window is activated again. A timer would replace the
-    // table rows under the user, reset row selection and invalidate UI Automation peers mid-click.
+    // The timer runs only while the tool window is visible. Its snapshot updates timestamp and
+    // changed tables; unchanged rows are not replaced, so selection and automation peers stay stable.
+    private void OnRefreshTimerTick(object? sender, EventArgs args) => _viewModel.Refresh();
+
     private void OnActivated(object? sender, EventArgs args) => _viewModel.Refresh();
+
+    private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (IsVisible)
+        {
+            _viewModel.Refresh();
+            _refreshTimer.Start();
+        }
+        else
+        {
+            _refreshTimer.Stop();
+        }
+    }
+
+    private void OnClosed(object? sender, EventArgs args)
+    {
+        _refreshTimer.Stop();
+        _refreshTimer.Tick -= OnRefreshTimerTick;
+    }
 
     private void OnRunModuleClick(object sender, RoutedEventArgs args)
     {

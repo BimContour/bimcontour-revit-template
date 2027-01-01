@@ -23,9 +23,11 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
 {
     private readonly RevitTaskExecutor _revit;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+    private readonly Dictionary<System.Reflection.Assembly, DashboardCommandInspection> _commandInspections = new();
     private string _statusMessage = string.Empty;
     private bool _isStatusError;
     private bool _isCommandPending;
+    private DateTimeOffset _lastRefreshedAt;
 
     public DeveloperDashboardViewModel(RevitTaskExecutor revit, bool isRussian)
     {
@@ -62,6 +64,9 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
 
     public bool IsWindowsEmpty => Windows.Count == 0;
 
+    /// <summary>Time the last complete snapshot finished collecting, not the time the window was activated.</summary>
+    public string FreshnessMessage => string.Format(CultureInfo.CurrentCulture, Text.UpdatedAt, _lastRefreshedAt);
+
     public string StatusMessage
     {
         get => _statusMessage;
@@ -74,13 +79,10 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
         private set => SetProperty(ref _isStatusError, value);
     }
 
-    /// <summary>Rebuilds all tabs and reports the refresh time in the status bar.</summary>
+    /// <summary>Rebuilds every tab from fresh diagnostics; unchanged tables are left untouched.</summary>
     public void Refresh()
     {
         RefreshCore();
-        if (_isCommandPending) return;
-        IsStatusError = false;
-        StatusMessage = string.Format(CultureInfo.CurrentCulture, Text.UpdatedAt, DateTime.Now);
     }
 
     /// <summary>Runs an eligible module's command through the Revit API context of the external event.</summary>
@@ -115,7 +117,7 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
         try
         {
             Process.Start(new ProcessStartInfo(row.Path) { UseShellExecute = true });
-            SetStatus(string.Format(CultureInfo.CurrentCulture, Text.UpdatedAt, DateTime.Now), isError: false);
+            SetStatus(string.Empty, isError: false);
         }
         catch (Exception exception)
         {
@@ -159,41 +161,45 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         var moduleRows = BuildModuleRows(host, runtime, latest);
-        Modules.ReplaceAll(moduleRows);
-        OnPropertyChanged(nameof(IsFailuresEmpty));
-        OnPropertyChanged(nameof(IsWindowsEmpty));
+        ReplaceIfChanged(Modules, moduleRows, row => string.Join("\u001f",
+            row.ModuleName, row.State, row.LoadedStamp, row.LatestStamp, row.UpdateStatus,
+            row.AssemblyVersion, row.Location, row.CanRun, row.RunHint));
 
-        HostItems.ReplaceAll(new[]
+        ReplaceIfChanged(HostItems, new[]
         {
             new DashboardInfoItem(Text.HostVersion, host.HostVersion),
             new DashboardInfoItem(Text.HostAssemblyVersion, host.HostAssemblyVersion),
             new DashboardInfoItem(Text.HostLocation, string.IsNullOrWhiteSpace(host.HostLocation) ? Text.None : host.HostLocation)
-        });
+        }, InfoKey);
 
-        TimingItems.ReplaceAll(new[]
+        ReplaceIfChanged(TimingItems, new[]
         {
             new DashboardInfoItem(Text.HostStarted, host.StartedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
             new DashboardInfoItem(Text.PluginsDiscovered, FormatElapsed(host.ModulesLoadedAtMilliseconds)),
             new DashboardInfoItem(Text.RibbonReady, FormatElapsed(host.RibbonReadyAtMilliseconds)),
             new DashboardInfoItem(Text.UiDelivered, FormatElapsed(host.UiDeliveredAtMilliseconds)),
             new DashboardInfoItem(Text.StartupCompleted, FormatElapsed(host.StartupCompletedAtMilliseconds))
-        });
+        }, InfoKey);
 
         var failureRows = BuildFailureRows(host, runtime);
-        Failures.ReplaceAll(failureRows);
+        ReplaceIfChanged(Failures, failureRows, row => string.Join("\u001f",
+            row.Time, row.ModuleName, row.Stage, row.Message, row.Location));
         OnPropertyChanged(nameof(IsFailuresEmpty));
 
-        Windows.ReplaceAll(windows.Select(window => new DashboardWindowRow(
-            window.Title,
-            window.ModuleName,
-            window.AssemblyName,
-            window.AssemblyVersion,
-            window.IsVisible ? Text.WindowVisible : Text.WindowHidden,
-            window.TypeName)));
+        var windowRows = windows.Select(window => new DashboardWindowRow(
+                window.Title,
+                window.ModuleName,
+                window.AssemblyName,
+                window.AssemblyVersion,
+                window.IsVisible ? Text.WindowVisible : Text.WindowHidden,
+                window.TypeName))
+            .ToList();
+        ReplaceIfChanged(Windows, windowRows, row => string.Join("\u001f",
+            row.Title, row.ModuleName, row.AssemblyName, row.Version, row.Visibility, row.TypeName));
         OnPropertyChanged(nameof(IsWindowsEmpty));
 
         var loadedCount = moduleRows.Count(row => row.LoadedAssembly is not null);
-        ReloadItems.ReplaceAll(new[]
+        ReplaceIfChanged(ReloadItems, new[]
         {
             new DashboardInfoItem(Text.DeployMode, runtime.IsVersionedDeploy ? Text.VersionedMode : Text.FlatMode),
             new DashboardInfoItem(Text.DeployRoot, runtime.DeployRoot ?? Text.None),
@@ -202,14 +208,42 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
             new DashboardInfoItem(Text.LoadedModules, loadedCount.ToString(CultureInfo.InvariantCulture)),
             new DashboardInfoItem(Text.OpenWindows, windows.Count.ToString(CultureInfo.InvariantCulture)),
             new DashboardInfoItem(Text.RecordedFailures, failureRows.Count.ToString(CultureInfo.InvariantCulture))
-        });
+        }, InfoKey);
 
         RestartHint = !runtime.IsVersionedDeploy
             ? Text.RestartHintRelease
             : runtime.NewestDeployFolder is not null ? Text.RestartHintNewer : Text.RestartHintVersioned;
         OnPropertyChanged(nameof(RestartHint));
 
-        Logs.ReplaceAll(BuildLogRows());
+        ReplaceIfChanged(Logs, BuildLogRows(), row => row.Name + "\u001f" + row.Path + "\u001f" + row.Size + "\u001f" + row.Modified + "\u001f" + row.CanOpen);
+        _lastRefreshedAt = DateTimeOffset.Now;
+        OnPropertyChanged(nameof(FreshnessMessage));
+    }
+
+    private static string InfoKey(DashboardInfoItem item) => item.Label + "\u001f" + item.Value;
+
+    /// <summary>
+    ///     Replaces a table only when a value changed. Periodic diagnostics refreshes then leave
+    ///     DataGrid rows, selected items and automation peers stable between real state changes.
+    /// </summary>
+    private static void ReplaceIfChanged<T>(BulkObservableCollection<T> target, IReadOnlyList<T> next, Func<T, string> key)
+    {
+        if (target.Count == next.Count)
+        {
+            var identical = true;
+            for (var index = 0; index < next.Count; index++)
+            {
+                if (!string.Equals(key(target[index]), key(next[index]), StringComparison.Ordinal))
+                {
+                    identical = false;
+                    break;
+                }
+            }
+
+            if (identical) return;
+        }
+
+        target.ReplaceAll(next);
     }
 
     private IReadOnlyList<DashboardModuleRow> BuildModuleRows(
@@ -309,7 +343,7 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
         }
         else
         {
-            var inspection = DashboardCommandRunner.Inspect(assembly);
+            var inspection = InspectCommands(assembly);
             commandType = inspection.CommandType;
             canRun = commandType is not null;
             runHint = canRun
@@ -360,6 +394,14 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
         }
 
         return rows.OrderBy(row => row.Time, StringComparer.Ordinal).ToList();
+    }
+
+    private DashboardCommandInspection InspectCommands(System.Reflection.Assembly assembly)
+    {
+        if (_commandInspections.TryGetValue(assembly, out var cached)) return cached;
+        var inspection = DashboardCommandRunner.Inspect(assembly);
+        _commandInspections[assembly] = inspection;
+        return inspection;
     }
 
     private IReadOnlyList<DashboardLogRow> BuildLogRows()
@@ -417,7 +459,7 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
         {
             Directory.CreateDirectory(directory);
             Process.Start(new ProcessStartInfo("explorer.exe", "\"" + directory + "\"") { UseShellExecute = true });
-            SetStatus(string.Format(CultureInfo.CurrentCulture, Text.UpdatedAt, DateTime.Now), isError: false);
+            SetStatus(string.Empty, isError: false);
         }
         catch (Exception exception)
         {

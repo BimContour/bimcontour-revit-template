@@ -52,6 +52,8 @@ In the generated project add a wired module and an additional command stub:
 
 `add module` creates `src/Northwind.Revit.WallChecker` with a plugin, a modeless WPF window, settings, localized help folder and a smoke script for the staged Release payload. It adds the project to the solution, references it from the host and copies its help. Its button is placed in the **Main** panel of the shared **Northwind** tab using `NorthwindPanel`/`NorthwindGroups`.
 
+The host pre-creates the predefined groups in their declared order, then hides groups no module populated. Only groups with buttons are shown: a clean template typically displays **Main** and **Parameters**, not empty **Semantic model** or **Model** captions. A module that uses another predefined group makes it visible through `NorthwindPanel.GetOrCreatePanel`; moving or hiding buttons in Ribbon Settings also updates group visibility.
+
 `add command CheckWalls` creates `Commands/CheckWalls.cs`, a `HotCommand` stub that shows a task dialog. It does not register another ribbon button automatically. Wire it in the plugin's startup (or keep one primary hot-reload command and route business operations through it) when the extra command should be visible. The loader routes a ribbon click by command type, so multiple registered `HotCommand` types reopen their matching command in the newest build. The dashboard's single Run action invokes the first eligible `HotCommand` it discovers for the module.
 
 The generated host includes Sample, RibbonSettings, MCP and the ParameterChecker reference module. To build a host without MCP (or RibbonSettings), pass the generated platform-prefixed MSBuild property, for example `-p:NorthwindIncludeMcp=false -p:NorthwindIncludeRibbonSettings=false`. ParameterChecker and the generated module still ship. The original checkout's test-template script verifies both configurations automatically.
@@ -103,7 +105,7 @@ Settings changed in a module window are saved under `%PUBLIC%\Documents\<Platfor
 
 ## Diagnose what is loaded
 
-The **Developer dashboard** is built into the host on the shared tab's **Main** group. It refreshes on open, on activation and with **Refresh**; it does not poll and replace rows while you interact.
+The **Developer dashboard** is built into the host on the shared tab's **Main** group. While the window is visible it refreshes once per second, and also immediately on open, activation and **Refresh**. Tables whose values did not change are not rebuilt, so selecting a row or clicking a button is not interrupted by the refresh. The footer's **Updated at** is the completion time of the last actual snapshot; transient command/log messages appear separately on its left.
 
 - **Overview** — host version/assembly/path, startup timing (assembly scan, ribbon creation, first Idling UIApplication delivery, startup completion), deploy mode/roots, newer deploy, loaded modules/windows/failures, and a restart guide.
 - **Modules** — loaded stamp, latest stamp on disk, current/update-ready state, version and full loaded DLL location. **Run** executes an eligible module command through an external event and normal newest-build routing; it checks `IExternalCommandAvailability` when implemented. Pending modules are shown but disabled. A failed module startup is not rerunnable.
