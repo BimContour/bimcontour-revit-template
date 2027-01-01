@@ -30,6 +30,8 @@
         "LICENSE",
         "Makefile",
         "bim.ps1",
+        ".agents/**/*",
+        ".dsh/**/*",
         ".github/**/*",
         ".gitignore",
         ".editorconfig"

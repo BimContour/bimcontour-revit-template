@@ -84,6 +84,7 @@ public class Application : ExternalApplication
     /// <inheritdoc />
     public override void OnStartup()
     {
+        HostDiagnostics.Begin();
         var version = typeof(Application).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? "unknown version";
@@ -106,6 +107,7 @@ public class Application : ExternalApplication
             hostDirectory);
 
         var errors = LoadPlugins();
+        HostDiagnostics.MarkModulesLoaded();
         HotReloadRuntime.RegisterStartupPlugins(_plugins);
 
         // Create the group panels before any module runs: Revit appends panels in creation order,
@@ -116,11 +118,14 @@ public class Application : ExternalApplication
         try
         {
             CreateRibbonPanels();
+            Dashboard.DeveloperDashboardRibbon.Create(Application);
         }
         catch (Exception exception)
         {
+            HostDiagnostics.AddFailure("Host", "ribbon", exception.Message, typeof(Application).Assembly.Location);
             HostLog.Write($"BimContour.Revit.Host: панели ленты не созданы заранее: {exception}");
         }
+        HostDiagnostics.MarkRibbonReady();
 
         // A failing module must not take down the host and the healthy modules: guard each
         // plugin's startup separately and surface the failure in the same report as load errors.
@@ -132,6 +137,8 @@ public class Application : ExternalApplication
             }
             catch (Exception exception)
             {
+                HostDiagnostics.AddFailure(plugin.Name, "startup", exception.Message, plugin.GetType().Assembly.Location);
+                HostDiagnostics.SetStartupFailure(plugin, exception.Message);
                 HostLog.Write($"BimContour.Revit.Host: {plugin.Name}: {exception}");
                 errors.Add($"{plugin.Name}: сбой при запуске: {exception.Message}");
             }
@@ -155,11 +162,21 @@ public class Application : ExternalApplication
         _lastDocumentHook.Hook();
 
         Report(errors);
+        HostDiagnostics.MarkStartupCompleted();
     }
 
     /// <inheritdoc />
     public override void OnShutdown()
     {
+        try
+        {
+            Dashboard.DeveloperDashboard.PersistGeometryIfShown();
+        }
+        catch (Exception exception)
+        {
+            HostLog.Write($"BimContour.Revit.Host: dashboard geometry: {exception.Message}");
+        }
+
         // Restore the original tab styles while Revit's WPF tree is still alive.
         TabColorizer.Stop();
 
@@ -216,6 +233,7 @@ public class Application : ExternalApplication
             DeliverUiApplication();
             Application.Idling -= OnFirstIdling;
             _firstIdlingAttempts = 0;
+            HostDiagnostics.MarkUiDelivered();
         }
         catch (Exception exception)
         {
@@ -227,6 +245,7 @@ public class Application : ExternalApplication
             }
 
             Application.Idling -= OnFirstIdling;
+            HostDiagnostics.AddFailure("Host", "ui-delivery", exception.Message, typeof(Application).Assembly.Location);
             HostLog.Write($"BimContour.Revit.Host: доставка UIApplication не удалась после {MaxFirstIdlingAttempts} попыток: {exception}");
         }
     }
@@ -320,6 +339,7 @@ public class Application : ExternalApplication
             }
             catch (Exception exception)
             {
+                HostDiagnostics.AddFailure(assemblyName, "load", exception.Message, file);
                 errors.Add($"{assemblyName}: {exception.Message}");
                 continue;
             }
@@ -332,11 +352,13 @@ public class Application : ExternalApplication
                     if (Activator.CreateInstance(type) is IBimContourPlugin plugin)
                     {
                         _plugins.Add(plugin);
+                        HostDiagnostics.AddLoadedPlugin(plugin);
                         loaded++;
                     }
                 }
                 catch (Exception exception)
                 {
+                    HostDiagnostics.AddFailure(assemblyName, "create", exception.Message, file);
                     errors.Add($"{assemblyName}: не удалось создать {type.FullName}: {exception.Message}");
                 }
             }
@@ -401,7 +423,10 @@ public class Application : ExternalApplication
             foreach (var loaderException in exception.LoaderExceptions)
             {
                 if (loaderException is not null)
+                {
+                    HostDiagnostics.AddFailure(assembly.GetName().Name ?? "unknown", "reflection", loaderException.Message, assembly.Location);
                     errors.Add($"{assembly.GetName().Name}: {loaderException.Message}");
+                }
             }
 
             types = exception.Types.Where(type => type is not null).Cast<Type>().ToArray();

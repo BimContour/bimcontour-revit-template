@@ -41,6 +41,8 @@
              A direct reference makes sure it is copied into TargetDir before the SDK PublishAddin step;
              when it is only transitive, a clean Release publish can omit it and seal fails. -->
         <PackageReference Include="WPF-UI.Abstractions"/>
+        <PackageReference Include="WPF-UI"/>
+        <PackageReference Include="CommunityToolkit.Mvvm"/>
 
         <!-- Development Dependencies -->
         <PackageReference Include="JetBrains.Annotations" PrivateAssets="all"/>
@@ -60,6 +62,7 @@
         <ProjectReference Include="..\BimContour.Revit.Platform\BimContour.Revit.Platform.csproj"/>
         <ProjectReference Condition="'$(BimContourIncludeRibbonSettings)' == 'true'" Include="..\BimContour.Revit.RibbonSettings\BimContour.Revit.RibbonSettings.csproj"/>
         <ProjectReference Include="..\BimContour.Revit.Sample\BimContour.Revit.Sample.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.ParameterChecker\BimContour.Revit.ParameterChecker.csproj"/>
         <ProjectReference Condition="'$(BimContourIncludeMcp)' == 'true'" Include="..\BimContour.Revit.Mcp\BimContour.Revit.Mcp.csproj"/>
     </ItemGroup>
 
@@ -78,6 +81,11 @@
                  CopyToOutputDirectory="PreserveNewest"
                  CopyToPublishDirectory="PreserveNewest"
                  PublishDirectory="docs-for-user\Sample"/>
+        <Content Include="..\BimContour.Revit.ParameterChecker\docs-for-user\**\*.md"
+                 LinkBase="docs-for-user\ParameterChecker"
+                 CopyToOutputDirectory="PreserveNewest"
+                 CopyToPublishDirectory="PreserveNewest"
+                 PublishDirectory="docs-for-user\ParameterChecker"/>
         <Content Condition="'$(BimContourIncludeMcp)' == 'true'" Include="..\BimContour.Revit.Mcp\docs-for-user\**\*.md"
                  LinkBase="docs-for-user\Mcp"
                  CopyToOutputDirectory="PreserveNewest"

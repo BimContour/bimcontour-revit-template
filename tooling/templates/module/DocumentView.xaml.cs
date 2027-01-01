@@ -8,7 +8,7 @@ namespace PlatformBrand.Revit.ExampleModule;
 
 public sealed partial class DocumentView
 {
-    private readonly JsonSettingsStore<UiSettings> _settings = new("ExampleModule");
+    private readonly JsonSettingsStore<ModuleSettings> _settings = new("ExampleModule");
 
     public DocumentView()
     {
@@ -17,7 +17,7 @@ public sealed partial class DocumentView
     }
 
     protected override UiSettings LoadSettings() => _settings.Load();
-    protected override void SaveSettings(UiSettings settings) => _settings.Save(settings);
+    protected override void SaveSettings(UiSettings settings) => _settings.Save((ModuleSettings)settings);
 
     private void OpenHelp(object sender, RoutedEventArgs args)
     {

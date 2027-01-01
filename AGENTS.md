@@ -6,6 +6,10 @@ Keep one add-in manifest in `BimContour.Revit.Host`. The host loads `IBimContour
 
 Use `BimContour.Revit.Ui` for window, theme, table and help behavior. Use Nice3point Toolkit and Extensions for Revit integration where applicable. `*.Core` projects remain independent of the Revit API. Centralize NuGet versions in `Directory.Packages.props`.
 
-Keep production modules and production installer release automation in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). Verify compatibility before updating its submodule pointer. This repository's `release` workflow publishes only the standalone template add-in (Sample, Ribbon Settings and MCP, with the MCP stdio server); keep it free of production modules.
+Keep production modules and production installer release automation in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). Verify compatibility before updating its submodule pointer. This repository's `release` workflow publishes only the standalone template add-in (Sample, Ribbon Settings, the ParameterChecker reference module and MCP, with the MCP stdio server); keep it free of production modules.
 
 Write repository documentation and commit messages in English. Keep localized in-app help consistent with the application's language.
+
+## Coding-agent guidance
+
+Start with the repository skill in [`.agents/skills/bimcontour-module-author/SKILL.md`](.agents/skills/bimcontour-module-author/SKILL.md). It covers modules, ribbon commands, windows, MCP skills, Core tests, hot reload diagnosis, review and release preparation. ParameterChecker is the complete reference module; keep Sample minimal.

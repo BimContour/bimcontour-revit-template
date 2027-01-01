@@ -19,6 +19,7 @@ CJK_LINT = node tooling/cjk-lint/cjk-lint.mjs
 
 test: ## Run the platform and MCP Core tests
 	dotnet test tests/BimContour.Revit.Mcp.Core.Tests/BimContour.Revit.Mcp.Core.Tests.csproj -c Debug
+	dotnet test tests/BimContour.Revit.ParameterChecker.Core.Tests/BimContour.Revit.ParameterChecker.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.Sample.Core.Tests/BimContour.Revit.Sample.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.Ui.Core.Tests/BimContour.Revit.Ui.Core.Tests.csproj -c Debug
 

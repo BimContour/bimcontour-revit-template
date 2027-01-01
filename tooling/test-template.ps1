@@ -45,7 +45,8 @@ try {
     # Use distinct output trees to avoid leftover MCP binaries masking packaging failures.
     dotnet build "$brand.slnx" -c "Debug.R$Revit" @flags -p:NorthwindIncludeMcp=false -p:PublishAddin=false -p:DevStamp=42
     $debug = "src/$hostName/bin/Debug.R$Revit"
-    if (!(Test-Path "$debug/$brand.WallChecker.42.dll") -or (Test-Path "$debug/$brand.Mcp*.dll")) {
+    if (!(Test-Path "$debug/$brand.WallChecker.42.dll") -or !(Test-Path "$debug/$brand.ParameterChecker.42.dll") -or
+        !(Test-Path "$debug/$brand.ParameterChecker.Core.42.dll") -or (Test-Path "$debug/$brand.Mcp*.dll")) {
         throw 'Unexpected module set in the MCP-disabled host'
     }
 
@@ -60,8 +61,11 @@ try {
     if (($ids | Sort-Object -Unique).Count -ne 4 -or $staged.Assembly -ne "$brand.Template\$hostName.dll") {
         throw 'The generated manifests must have independent identities and a valid target'
     }
-    foreach ($name in 'Host','WallChecker','Sample','Mcp','RibbonSettings','Abstractions','Platform') {
+    foreach ($name in 'Host','WallChecker','Sample','ParameterChecker','Mcp','RibbonSettings','Abstractions','Platform') {
         if (!(Test-Path "$stage/$brand.Template/$brand.$name.dll")) { throw "Missing staged module $name" }
+    }
+    foreach ($doc in 'en/01. Getting started.md','ru/01. Начало работы.md') {
+        if (!(Test-Path "$stage/$brand.Template/docs-for-user/ParameterChecker/$doc")) { throw "Missing ParameterChecker help $doc" }
     }
     $installer = Get-Content "installer/$brand.Template.Setup.iss" -Raw
     dotnet publish "src/$brand.Mcp.Server" -c Release -o "$work/dist/McpServer" -v:q
