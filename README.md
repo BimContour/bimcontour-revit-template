@@ -31,7 +31,7 @@ The installation registers three templates:
 | Template | Short name | Purpose |
 |---|---|---|
 | Platform | `bim-revit-platform` | Host, modules, tests, tooling; renames the brand, namespaces, assemblies, settings and bridge discovery folders and generates a new AddInId. |
-| Module | `bim-revit-module` | A plugin implementing the host contract, with a ribbon command. |
+| Module | `bim-revit-module` | A ribbon command, WPF window, help page and payload smoke test. |
 | Command | `bim-revit-command` | A `HotCommand`-based Revit command for an existing module. |
 
 Create a project from the template and build it:
@@ -54,6 +54,35 @@ dotnet new bim-revit-command -n CheckWalls --PlatformName Northwind --Module Wal
 ```
 
 The platform template sets `PlatformName` to the project name passed with `-n`. The MCP bridge is included by default; set the MSBuild property `BimContourIncludeMcp=false` (or the renamed `NorthwindIncludeMcp=false`) to build a smaller host without MCP or its help files. `BimContourIncludeRibbonSettings=false` removes the settings module in the same way. Sample and the consumer module manifest remain available in every configuration.
+
+## Local CLI
+
+The repository includes a PowerShell 7.3+ entry point. Install the templates once as described above. Start in the template repository and create a sibling project.
+
+```powershell
+$bim = (Resolve-Path ./bim.ps1).Path
+Set-Location ..
+& $bim new platform Northwind
+Set-Location Northwind
+./bim.ps1 add module WallChecker
+./bim.ps1 add command CheckWalls -Module WallChecker
+./bim.ps1 doctor -Revit 2024
+./bim.ps1 build -Revit 2024
+./bim.ps1 test
+```
+
+The generated module includes a ribbon button, a modeless WPF window, a Help page and a PowerShell smoke test for the staged Release payload. Additional commands need their own ribbon registration. The CLI calls the existing scripts and Make targets.
+
+Run `./bim.ps1 doctor -Json` to inspect all supported years. It checks SDK selection, default Revit installation folders, per-user and machine registrations, missing or duplicate host assemblies and local MCP discovery records. It never connects to the bridge. A running process does not guarantee a responsive session. Errors return exit code 1. A stopped optional bridge is informational.
+
+### Try hot reload
+
+1. Run `./bim.ps1 deploy -Revit 2024` once. This updates your per-user add-in registration. Start Revit and open **WallChecker** on the Add-Ins tab.
+2. Run `./bim.ps1 watch -Revit 2024` in the project directory. Watch waits for edits before deploying.
+3. Change the label in `DocumentView.xaml` and the title expression in `WallCheckerPlugin.cs`. Save both files. Watch groups rapid edits, builds first and skips deployment on compilation errors.
+4. After a successful deployment, reopen **WallChecker** from the original ribbon button. Verify both changes in the same Revit process. Use Ctrl+C to stop watching.
+
+Restart Revit after changing the host, platform, abstractions or hot reload runtime. Changes to existing ribbon registration also require a restart. Watch monitors source files under `src` and root build configuration. Run tests separately.
 
 ## Build and develop
 
@@ -97,6 +126,10 @@ When `revit_batch` runs with `stopOnError: false`, each write step has its own `
 Element ids are parsed as signed 64-bit values. Revit 2024+ accepts positive 64-bit ids; Revit 2022–2023 reject values above `Int32.MaxValue` before calling the 32-bit `ElementId` constructor. Zero, negative service ids, malformed strings and repeated ids are reported separately by `delete_element`. A mixed request containing any invalid or missing id deletes nothing. Successful deletion reports `requestedIds`, `deletedIds` and `dependentIds` after `TransactionStatus.Committed`; a rolled-back commit is an error.
 
 ## Tests
+
+In the original template checkout, run `pwsh -File tooling/test-template.ps1 -Revit 24` to reproduce one year of the generated-platform CI matrix. It creates a temporary Northwind project, compiles a stamped Debug host without MCP and stages a sealed Release host with MCP, module help and the stdio server. It checks installer inputs without installing or publishing a release. The smoke test and its workflow are excluded from generated projects.
+
+Run `./tooling/test-doctor.ps1` and `./tooling/test-watch.ps1` to check CLI behavior using temporary fixtures without touching active add-ins.
 
 ```powershell
 make test                 # Core tests (no Revit process required)

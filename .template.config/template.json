@@ -29,6 +29,7 @@
         "*.md",
         "LICENSE",
         "Makefile",
+        "bim.ps1",
         ".github/**/*",
         ".gitignore",
         ".editorconfig"
@@ -39,6 +40,8 @@
         "**/TestResults/**",
         "**/.template.config/**",
         "tooling/templates/**",
+        "tooling/test-template.ps1",
+        ".github/workflows/template.yml",
         "installer/dist/**",
         "installer/release/**",
         "**/*.user",
