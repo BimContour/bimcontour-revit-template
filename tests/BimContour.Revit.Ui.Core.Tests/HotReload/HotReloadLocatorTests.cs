@@ -38,6 +38,21 @@ public sealed class HotReloadLocatorTests
     }
 
     [Test]
+    public async Task TryGetDevStamp_StampedAssembly_ReturnsNumericSuffix()
+    {
+        await Assert.That(HotReloadLocator.TryGetDevStamp("BimContour.Revit.Sample.124")).IsEqualTo(124);
+        await Assert.That(HotReloadLocator.TryGetDevStamp("BimContour.Revit.ParameterChecker.Core.7")).IsEqualTo(7);
+    }
+
+    [Test]
+    public async Task TryGetDevStamp_ReleaseOrOversizedSuffix_IsNotAStamp()
+    {
+        await Assert.That(HotReloadLocator.TryGetDevStamp("BimContour.Revit.Sample")).IsNull();
+        await Assert.That(HotReloadLocator.TryGetDevStamp("BimContour.Revit.Sample.123456")).IsNull();
+        await Assert.That(HotReloadLocator.TryGetDevStamp(null)).IsNull();
+    }
+
+    [Test]
     public async Task IsHotPlatformAssembly_UiAndUiCoreAreHotPlatform()
     {
         await Assert.That(HotReloadLocator.IsHotPlatformAssembly("BimContour.Revit.Ui")).IsTrue();
@@ -224,6 +239,42 @@ public sealed class HotReloadLocatorTests
         var path = HotReloadLocator.FindModuleAssemblyInFolder(folder, "BimContour.Revit.Ui");
 
         await Assert.That(path).IsEqualTo(Path.Combine(folder, "BimContour.Revit.Ui.11.dll"));
+    }
+
+    [Test]
+    public async Task FindLatestModuleAssemblies_ReportsNewestBuildPerModuleAndSkipsSupportAssemblies()
+    {
+        using var deploy = new TempDeployTree();
+        deploy.CreateBuild("20260101120000000", "BimContour.Revit.ParameterChecker.10", "BimContour.Revit.Sample.10");
+        var newest = deploy.CreateBuild(
+            "20260102120000000",
+            "BimContour.Revit.ParameterChecker.11",
+            "BimContour.Revit.ParameterChecker.Core.11",
+            "BimContour.Revit.NewModule.11",
+            "BimContour.Revit.Ui.11",
+            "BimContour.Revit.Ui.Core.11");
+
+        var modules = HotReloadLocator.FindLatestModuleAssemblies(deploy.Root);
+
+        await Assert.That(modules.Count).IsEqualTo(3);
+        await Assert.That(modules["BimContour.Revit.ParameterChecker"])
+            .IsEqualTo(Path.Combine(newest, "BimContour.Revit.ParameterChecker.11.dll"));
+        await Assert.That(modules["BimContour.Revit.NewModule"])
+            .IsEqualTo(Path.Combine(newest, "BimContour.Revit.NewModule.11.dll"));
+        await Assert.That(modules["BimContour.Revit.Sample"])
+            .IsEqualTo(Path.Combine(deploy.Root, "20260101120000000", "BimContour.Revit.Sample.10.dll"));
+        await Assert.That(modules.ContainsKey("BimContour.Revit.ParameterChecker.Core")).IsFalse();
+        await Assert.That(modules.ContainsKey("BimContour.Revit.Ui")).IsFalse();
+    }
+
+    [Test]
+    public async Task FindLatestModuleAssemblies_MissingRootOrNonTimestampFolders_IsEmpty()
+    {
+        using var deploy = new TempDeployTree();
+        deploy.CreateBuild("staging", "BimContour.Revit.Sample.10");
+
+        await Assert.That(HotReloadLocator.FindLatestModuleAssemblies(deploy.Root).Count).IsEqualTo(0);
+        await Assert.That(HotReloadLocator.FindLatestModuleAssemblies(Path.Combine(deploy.Root, "missing")).Count).IsEqualTo(0);
     }
 
     [Test]

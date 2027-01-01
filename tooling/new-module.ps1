@@ -35,6 +35,14 @@ try {
     $text = [IO.File]::ReadAllText($hostProject.FullName)
     $reference = '        <ProjectReference Include="..\' + $projectName + '\' + $projectName + '.csproj" />'
     if ($text.IndexOf(($projectName + '.csproj'), [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+        $reference += @"
+
+        <Content Include="..\$projectName\docs-for-user\**\*.md"
+                 LinkBase="docs-for-user\$Name"
+                 CopyToOutputDirectory="PreserveNewest"
+                 CopyToPublishDirectory="PreserveNewest"
+                 PublishDirectory="docs-for-user\$Name"/>
+"@
         $anchor = '        <ProjectReference Include="..\' + $PlatformName + '.Revit.Sample\' + $PlatformName + '.Revit.Sample.csproj"/>'
         if ($text.Contains($anchor)) {
             $text = $text.Replace($anchor, $reference + "`r`n" + $anchor)

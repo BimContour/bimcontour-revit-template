@@ -67,6 +67,24 @@ public static class HotReloadLocator
     }
 
     /// <summary>
+    ///     Extracts the numeric dev stamp from a stamped assembly name such as
+    ///     <c>BimContour.Revit.Sample.124</c>. The dashboard compares it with the latest build on disk
+    ///     and the watch output uses the same suffix as the build identity.
+    /// </summary>
+    /// <param name="assemblyName">An assembly simple name, without a directory or extension.</param>
+    /// <returns>The positive dev stamp, or <see langword="null"/> for a stable Release or local name.</returns>
+    public static int? TryGetDevStamp(string? assemblyName)
+    {
+        if (string.IsNullOrWhiteSpace(assemblyName)) return null;
+
+        var match = DevStampedAssemblyName.Match(assemblyName!);
+        return match.Success
+               && int.TryParse(match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var stamp)
+            ? stamp
+            : null;
+    }
+
+    /// <summary>
     ///     Finds the newest build of the module in the deploy root. Versioned deploy folders are the
     ///     timestamp-named subfolders of the root; they are scanned newest first, and the first
     ///     folder that holds a dev build of this module wins. A folder without the module (a partial
@@ -232,6 +250,60 @@ public static class HotReloadLocator
             }
 
             result[moduleName] = Path.GetFullPath(file);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    ///     Lists the newest stamped build of every module in a versioned deploy tree, including modules
+    ///     already loaded by the running session. Timestamp folders are scanned newest first; for each
+    ///     module root the first stamped assembly found wins. Core libraries and the hot-reloaded shared
+    ///     UI assemblies are implementation details, not modules, and are omitted. The dashboard uses
+    ///     this to show the latest available build next to the build the session actually loaded.
+    /// </summary>
+    /// <param name="deployRoot">The folder that contains the timestamp-named deploy folders.</param>
+    /// <returns>Module root name → full path of its newest stamped assembly.</returns>
+    public static IReadOnlyDictionary<string, string> FindLatestModuleAssemblies(string deployRoot)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(deployRoot) || !Directory.Exists(deployRoot)) return result;
+
+        List<string> folders;
+        try
+        {
+            folders = Directory.EnumerateDirectories(deployRoot)
+                .Where(path => TryParseTimestamp(Path.GetFileName(path), out _))
+                .OrderByDescending(path => Path.GetFileName(path), StringComparer.Ordinal)
+                .ToList();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return result;
+        }
+
+        foreach (var folder in folders)
+        {
+            IEnumerable<string> files;
+            try
+            {
+                files = Directory.EnumerateFiles(folder, "*.dll").OrderBy(path => path, StringComparer.OrdinalIgnoreCase);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            foreach (var file in files)
+            {
+                var moduleName = TryGetModuleName(Path.GetFileNameWithoutExtension(file));
+                if (moduleName is null) continue;
+                if (moduleName.EndsWith(".Core", StringComparison.OrdinalIgnoreCase)) continue;
+                if (IsHotPlatformAssembly(moduleName)) continue;
+                if (result.ContainsKey(moduleName)) continue;
+
+                result[moduleName] = Path.GetFullPath(file);
+            }
         }
 
         return result;

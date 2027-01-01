@@ -1,7 +1,7 @@
 ; BimContour Revit Template - standalone per-user installer (Inno Setup).
 ;
 ; Installs the working host from this repository for every supported Revit version (2022-2027):
-; the Sample and Ribbon Settings modules, the MCP bridge and the MCP stdio server. No production
+; the Sample, Ribbon Settings and ParameterChecker reference modules, the MCP bridge and the MCP stdio server. No production
 ; modules are included. The payload lives in its own folder and uses its own manifest identity, so
 ; it does not overwrite a BimContour.Revit production installation.
 ;

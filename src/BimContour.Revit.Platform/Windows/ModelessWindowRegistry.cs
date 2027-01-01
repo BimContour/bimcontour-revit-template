@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
+using BimContour.Revit.HotReload.Core;
 
 namespace BimContour.Revit.Ui.Windows;
 
@@ -20,19 +22,68 @@ namespace BimContour.Revit.Ui.Windows;
 /// </remarks>
 public static class ModelessWindowRegistry
 {
+    private static readonly object Sync = new();
     private static readonly HashSet<Window> Windows = new();
 
     /// <summary>Registers a modeless plugin window. Repeated registration is a no-op.</summary>
-    public static void Register(Window window) => Windows.Add(window);
+    public static void Register(Window window)
+    {
+        lock (Sync) Windows.Add(window);
+    }
 
     /// <summary>Unregisters a window, called from the window's <c>Closed</c> event.</summary>
-    public static void Unregister(Window window) => Windows.Remove(window);
+    public static void Unregister(Window window)
+    {
+        lock (Sync) Windows.Remove(window);
+    }
 
     /// <summary>
     ///     Returns the registered windows as a snapshot, so a caller can act on the windows of one
     ///     assembly without mutating the registry while enumerating it.
     /// </summary>
-    internal static Window[] Snapshot() => new List<Window>(Windows).ToArray();
+    internal static Window[] Snapshot()
+    {
+        lock (Sync) return new List<Window>(Windows).ToArray();
+    }
+
+    /// <summary>
+    ///     Describes the windows the plugin registry currently knows about, in a stable order. Hidden
+    ///     windows stay registered on purpose (closing a plugin window hides its singleton), so the
+    ///     visibility flag distinguishes an open window from one that can be reopened without a rebuild.
+    ///     The returned values are plain snapshots: reading WPF properties happens on the calling thread.
+    /// </summary>
+    public static IReadOnlyList<ModelessWindowInfo> GetOpenWindows()
+    {
+        var result = new List<ModelessWindowInfo>();
+        foreach (var window in Snapshot())
+        {
+            try
+            {
+                var type = window.GetType();
+                var assembly = type.Assembly;
+                var assemblyName = assembly.GetName();
+                var simpleName = assemblyName.Name ?? string.Empty;
+                result.Add(new ModelessWindowInfo(
+                    window.Title ?? string.Empty,
+                    type.FullName ?? type.Name,
+                    simpleName,
+                    assemblyName.Version?.ToString() ?? string.Empty,
+                    HotReloadLocator.TryGetModuleName(simpleName) ?? simpleName,
+                    window.IsVisible,
+                    window.IsLoaded));
+            }
+            catch
+            {
+                // A window may be closing while the snapshot is taken. Diagnostics must not fail.
+            }
+        }
+
+        return result
+            .OrderBy(window => window.ModuleName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(window => window.Title, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(window => window.TypeName, StringComparer.Ordinal)
+            .ToList();
+    }
 
     /// <summary>
     ///     Hides every registered window. Each window is guarded separately so a failing window
@@ -40,7 +91,7 @@ public static class ModelessWindowRegistry
     /// </summary>
     public static void HideAll()
     {
-        foreach (var window in new List<Window>(Windows))
+        foreach (var window in Snapshot())
         {
             try
             {

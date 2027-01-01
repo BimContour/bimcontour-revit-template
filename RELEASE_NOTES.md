@@ -1,6 +1,13 @@
 # BimContour Revit Template {{VERSION}}
 
-This release ships a Windows installer for the working add-in built from the template. It includes the Sample and Ribbon Settings modules, the Revit MCP bridge and the MCP stdio server, so the MCP integration can be installed without cloning or building the repository.
+This release ships a Windows installer for the working add-in built from the template. It includes the Sample, Ribbon Settings and ParameterChecker reference modules, the built-in developer dashboard, the Revit MCP bridge and the MCP stdio server, so the workflow can be evaluated without cloning or building the repository.
+
+## Developer experience
+
+- **Developer dashboard** on the shared BimContour tab shows host startup timing, loaded and latest module stamps, DLL locations, load failures, registered windows and logs. Eligible module commands can be rerun from the dashboard; restart guidance is shown in the window.
+- **ParameterChecker** (Parameters panel) is a read-only reference feature: it checks selected elements for missing or empty required parameters and placeholder values, shows a localized filterable results table, selects affected elements in Revit and stores editable settings. When MCP is enabled, the same rules are available through the opt-in read-only skill `parameter_checker.check`.
+- **CLI and generated templates** cover scaffolding, builds, deployment, watch mode, diagnostics (`bim doctor` text/JSON) and generated-platform verification for Revit 2022–2027. Generated modules now open on the shared tab with sensible default window geometry.
+- **Documentation and coding-agent skills** include the first-run choice guide, a recorded live hot reload walkthrough and repository instructions for modules, windows, MCP skills, tests, diagnostics, review and release preparation.
 
 ## Install
 

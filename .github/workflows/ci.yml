@@ -50,6 +50,12 @@ jobs:
         shell: pwsh
         run: choco install make -y --no-progress
 
+      - name: Test CLI diagnostics and watch behavior
+        shell: pwsh
+        run: |
+          ./tooling/test-doctor.ps1
+          ./tooling/test-watch.ps1
+
       - name: Build (Debug.R24)
         shell: pwsh
         run: make build REVIT=24

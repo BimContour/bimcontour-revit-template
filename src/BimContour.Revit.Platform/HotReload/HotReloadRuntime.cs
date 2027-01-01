@@ -46,6 +46,7 @@ public static class HotReloadRuntime
     private const string DialogTitle = "BimContour";
     private const int NewModulePollIntervalMilliseconds = 1000;
     private const int NewModuleSettleMilliseconds = 1500;
+    private const int MaxRecordedFailures = 64;
 
     private static readonly object Sync = new();
 
@@ -57,6 +58,9 @@ public static class HotReloadRuntime
 
     /// <summary>Failed new-module builds (module root name → assembly path) that must not be retried on every Idling.</summary>
     private static readonly Dictionary<string, string> AttemptedNewModules = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Recent failures for the developer dashboard; diagnostics only and bounded.</summary>
+    private static readonly List<HotReloadFailureInfo> Failures = new();
 
     /// <summary>
     ///     Deploy folder of every assembly loaded from bytes. A byte-loaded assembly has no location,
@@ -127,6 +131,7 @@ public static class HotReloadRuntime
         {
             KnownModules.Clear();
             AttemptedNewModules.Clear();
+            Failures.Clear();
         }
 
         _uiControlledApplication = application;
@@ -224,6 +229,33 @@ public static class HotReloadRuntime
         TryLoadNewModules();
     }
 
+    /// <summary>
+    ///     Captures the loader state for the developer dashboard: versioned deploy paths, active hot
+    ///     builds and recent load failures. Safe to call from the Revit UI thread; no file is written.
+    /// </summary>
+    public static HotReloadSnapshot GetDiagnostics()
+    {
+        HotReloadBuildInfo[] active;
+        HotReloadFailureInfo[] failures;
+        lock (Sync)
+        {
+            active = Active.Values
+                .OrderBy(module => module.ModuleName, StringComparer.OrdinalIgnoreCase)
+                .Select(module => new HotReloadBuildInfo(
+                    module.ModuleName,
+                    module.Assembly,
+                    module.AssemblyPath,
+                    module.BaseDirectory,
+                    module.LoadedFromBytes))
+                .ToArray();
+            failures = Failures.ToArray();
+        }
+
+        var isVersioned = _newModuleDiscoveryEnabled && _deployRoot is not null && _hostDirectory is not null;
+        var newest = isVersioned ? HotReloadLocator.FindNewestDeployFolder(_deployRoot!, _hostDirectory!) : null;
+        return new HotReloadSnapshot(isVersioned, _deployRoot, _hostDirectory, newest, active, failures);
+    }
+
     private static void TryLoadNewModules()
     {
         if (!_newModuleDiscoveryEnabled || _deployRoot is null || _hostDirectory is null) return;
@@ -274,6 +306,7 @@ public static class HotReloadRuntime
         }
         catch (Exception exception)
         {
+            RecordFailure("deploy-scan", "scan", exception);
             HotReloadLog.Write($"Не удалось просканировать папку деплоя «{deployFolder}»: {exception.Message}");
             return;
         }
@@ -315,10 +348,8 @@ public static class HotReloadRuntime
                 return;
             }
 
-            var commandType = FindContractType(assembly, typeof(HotCommand), "команда HotCommand");
             var plugin = (IBimContourPlugin)Activator.CreateInstance(pluginType)!;
-            var command = (HotCommand)Activator.CreateInstance(commandType)!;
-            module = new ActiveHotModule(moduleName, assembly, assemblyPath, baseDirectory!, plugin, command);
+            module = new ActiveHotModule(moduleName, assembly, assemblyPath, baseDirectory!, plugin, loadedFromBytes: false);
 
             HotReloadLog.Write($"{moduleName}: новый модуль «{assemblyPath}» — запуск OnStartup.");
             StartNewModule(module);
@@ -332,6 +363,7 @@ public static class HotReloadRuntime
         }
         catch (Exception exception)
         {
+            RecordFailure(moduleName, "new-module", exception);
             if (module is not null && _uiControlledApplication is not null)
             {
                 try
@@ -453,10 +485,13 @@ public static class HotReloadRuntime
         string newestPath;
         ActiveHotModule target;
         ActiveHotModule? replaced = null;
+        HotCommand targetCommand;
 
         try
         {
             var assembly = command.GetType().Assembly;
+            var commandTypeName = command.GetType().FullName
+                                  ?? throw new InvalidOperationException("Команда модуля не имеет полного имени типа.");
             var resolvedModuleName = HotReloadLocator.TryGetModuleName(assembly.GetName().Name);
             if (resolvedModuleName is null) return false;
             moduleName = resolvedModuleName;
@@ -493,9 +528,17 @@ public static class HotReloadRuntime
                     Active[moduleName] = target;
                 }
             }
+
+            // Route by the invoked command type, not by whichever HotCommand happens to be found
+            // first: a module may expose several ribbon commands and each must reopen its own one.
+            targetCommand = target.GetCommand(commandTypeName);
         }
         catch (Exception exception)
         {
+            var failedModule = HotReloadLocator.TryGetModuleName(command.GetType().Assembly.GetName().Name)
+                               ?? command.GetType().Assembly.GetName().Name
+                               ?? command.GetType().Name;
+            RecordFailure(failedModule, "hot-load", exception);
             ReportFailure(exception);
             return true;
         }
@@ -513,7 +556,7 @@ public static class HotReloadRuntime
 
         try
         {
-            target.Command.RunFromHotBuild(application);
+            targetCommand.RunFromHotBuild(application);
         }
         catch (Exception exception) when (IsPlatformMismatch(exception))
         {
@@ -535,13 +578,11 @@ public static class HotReloadRuntime
         AssemblyDirectories[assembly] = baseDirectory!;
 
         var pluginType = FindContractType(assembly, typeof(IBimContourPlugin), "модуль IBimContourPlugin");
-        var commandType = FindContractType(assembly, typeof(HotCommand), "команда HotCommand");
 
         var plugin = (IBimContourPlugin)Activator.CreateInstance(pluginType)!;
-        var command = (HotCommand)Activator.CreateInstance(commandType)!;
         HotReloadLog.Write($"{moduleName}: горячая загрузка сборки «{assemblyPath}».");
 
-        return new ActiveHotModule(moduleName, assembly, assemblyPath, baseDirectory!, plugin, command);
+        return new ActiveHotModule(moduleName, assembly, assemblyPath, baseDirectory!, plugin, loadedFromBytes: true);
     }
 
     /// <summary>
@@ -667,6 +708,7 @@ public static class HotReloadRuntime
         catch (Exception exception)
         {
             // The command still gets its chance: its host starts lazily on first use.
+            RecordFailure(module.ModuleName, "startup", exception);
             HotReloadLog.Write($"{module.ModuleName}: ошибка OnStartup hot-сборки: {exception}");
         }
         finally
@@ -801,6 +843,17 @@ public static class HotReloadRuntime
         }
     }
 
+    private static void RecordFailure(string moduleName, string stage, Exception exception)
+    {
+        var unwrapped = Unwrap(exception);
+        var message = string.IsNullOrWhiteSpace(unwrapped.Message) ? unwrapped.GetType().Name : unwrapped.Message;
+        lock (Sync)
+        {
+            Failures.Add(new HotReloadFailureInfo(DateTimeOffset.Now, moduleName, stage, message));
+            if (Failures.Count > MaxRecordedFailures) Failures.RemoveAt(0);
+        }
+    }
+
     private static void ReportNewModuleFailure(string moduleName, Exception exception)
     {
         var unwrapped = Unwrap(exception);
@@ -864,8 +917,11 @@ public static class HotReloadRuntime
         string assemblyPath,
         string baseDirectory,
         IBimContourPlugin plugin,
-        HotCommand command)
+        bool loadedFromBytes)
     {
+        private readonly Dictionary<string, HotCommand> _commands = new(StringComparer.Ordinal);
+        private readonly object _commandSync = new();
+
         internal string ModuleName { get; } = moduleName;
 
         internal Assembly Assembly { get; } = assembly;
@@ -876,6 +932,28 @@ public static class HotReloadRuntime
 
         internal IBimContourPlugin Plugin { get; } = plugin;
 
-        internal HotCommand Command { get; } = command;
+        internal bool LoadedFromBytes { get; } = loadedFromBytes;
+
+        /// <summary>
+        ///     Returns the instance of one command type in this build. Each ribbon button keeps its
+        ///     own type identity across builds, so two HotCommands in one module must not collapse
+        ///     onto the first one the loader finds.
+        /// </summary>
+        internal HotCommand GetCommand(string commandTypeName)
+        {
+            lock (_commandSync)
+            {
+                if (_commands.TryGetValue(commandTypeName, out var existing)) return existing;
+
+                var type = Assembly.GetType(commandTypeName, throwOnError: false);
+                if (type is null || type.IsAbstract || !typeof(HotCommand).IsAssignableFrom(type))
+                    throw new InvalidOperationException(
+                        $"Сборка «{Assembly.GetName().Name}» не содержит команду HotCommand «{commandTypeName}».");
+
+                var command = (HotCommand)Activator.CreateInstance(type)!;
+                _commands[commandTypeName] = command;
+                return command;
+            }
+        }
     }
 }

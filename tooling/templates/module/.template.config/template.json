@@ -10,6 +10,12 @@
     "type": "project"
   },
   "symbols": {
+    "UiNamespace": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": { "source": "PlatformName", "toLower": true },
+      "replaces": "platformbrand"
+    },
     "PlatformName": {
       "type": "parameter",
       "datatype": "text",
