@@ -134,6 +134,34 @@ jobs:
             -SourceCredentials `
             -ReceiptLabel github-packages
 
+      - name: Make published GitHub Packages public
+        if: ${{ inputs.publish && inputs.registry != 'nuget.org' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          $packages = gh api 'orgs/BimContour/packages?package_type=nuget&per_page=100' | ConvertFrom-Json
+          $expected = @(
+            'BimContour.Revit.Sdk', 'BimContour.Revit.Analyzers', 'BimContour.Revit.Templates',
+            'BimContour.Revit.Abstractions', 'BimContour.Revit.HotReload.Core',
+            'BimContour.Revit.Operations.Core', 'BimContour.Revit.Ui.Core',
+            'BimContour.Revit.Platform', 'BimContour.Revit.Ui', 'BimContour.Revit.Testing'
+          )
+          $published = @($packages | Where-Object { $_.name -like 'BimContour.Revit.*' })
+          $missing = @($expected | Where-Object { $name = $_; -not ($published | Where-Object { $_.name -ieq $name }) })
+          if ($missing.Count -gt 0) {
+            throw "Expected GitHub Packages are not visible to the workflow token: $($missing -join ', ')"
+          }
+          foreach ($package in $published) {
+            $encoded = [Uri]::EscapeDataString($package.name)
+            $updated = gh api --method PATCH "orgs/BimContour/packages/nuget/$encoded" -f visibility=public | ConvertFrom-Json
+            if ($updated.visibility -ne 'public') {
+              throw "GitHub package $($package.name) remained $($updated.visibility), expected public."
+            }
+            Write-Host "$($package.name) -> $($updated.visibility)"
+          }
+
       - name: Upload package artifacts
         uses: actions/upload-artifact@v7
         with:
