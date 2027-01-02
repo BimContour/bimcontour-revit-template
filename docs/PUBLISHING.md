@@ -10,8 +10,10 @@ The same manual workflow can publish the package set to the **BimContour** GitHu
 NuGet registry: `https://nuget.pkg.github.com/BimContour/index.json`. The workflow has
 `packages: write`, uses the built-in `GITHUB_TOKEN` (no long-lived secret), authenticates a temporary
 NuGet.config and removes it after the push. Select `registry=github-packages` or `registry=both`
-when dispatching. After publication the packages are visible in the organization's **Packages** tab
-(and consumable with a GitHub token that has `read:packages`). nuget.org and GitHub Packages are
+when dispatching. After the push the workflow lists `BimContour.Revit.*` packages through the
+organization Packages API and PATCHes each one to `visibility=public`, failing if any package is not
+public. They are then visible in the repository and organization **Packages** tabs (and consumable
+with a GitHub token that has `read:packages`). nuget.org and GitHub Packages are
 separate registries: publishing to one does not populate the other.
 
 ## Trusted Publishing setup (preferred)
