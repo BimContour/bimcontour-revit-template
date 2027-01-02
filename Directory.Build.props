@@ -1,9 +1,11 @@
 <Project>
     <PropertyGroup>
-        <!-- Product version — the single source of truth. Release builds pass -p:Version=<x.y.z>
-             from the git tag (see .github/workflows/release-contour.yml); dev builds default to 0.0.0.
+        <!-- Product version — release builds pass -p:Version=<x.y.z> from the git tag (see the release
+             workflow). Local builds default to the current v1 product version: the host resolves
+             module manifests against its major.minor.patch version, and the template modules require
+             host >=1.0.0 <2.0.0. A 0.0.0 default would reject every one of them before startup.
              AssemblyVersion/FileVersion must be 4-part, hence the trailing ".0". -->
-        <Version Condition="'$(Version)' == ''">0.0.0</Version>
+        <Version Condition="'$(Version)' == ''">1.0.0</Version>
 
         <!-- Dev-only hot reload: with -p:DevStamp=N (set by the Makefile) every Debug build gets a
              unique AssemblyVersion. A freshly built module loaded via Addin Manager then has a

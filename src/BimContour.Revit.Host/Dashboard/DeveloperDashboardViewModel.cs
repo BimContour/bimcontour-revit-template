@@ -27,7 +27,6 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
     private string _statusMessage = string.Empty;
     private bool _isStatusError;
     private bool _isCommandPending;
-    private DateTimeOffset _lastRefreshedAt;
 
     public DeveloperDashboardViewModel(RevitTaskExecutor revit, bool isRussian)
     {
@@ -63,9 +62,6 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
     public bool IsFailuresEmpty => Failures.Count == 0;
 
     public bool IsWindowsEmpty => Windows.Count == 0;
-
-    /// <summary>Time the last complete snapshot finished collecting, not the time the window was activated.</summary>
-    public string FreshnessMessage => string.Format(CultureInfo.CurrentCulture, Text.UpdatedAt, _lastRefreshedAt);
 
     public string StatusMessage
     {
@@ -216,8 +212,6 @@ internal sealed class DeveloperDashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(RestartHint));
 
         ReplaceIfChanged(Logs, BuildLogRows(), row => row.Name + "\u001f" + row.Path + "\u001f" + row.Size + "\u001f" + row.Modified + "\u001f" + row.CanOpen);
-        _lastRefreshedAt = DateTimeOffset.Now;
-        OnPropertyChanged(nameof(FreshnessMessage));
     }
 
     private static string InfoKey(DashboardInfoItem item) => item.Label + "\u001f" + item.Value;

@@ -49,22 +49,7 @@
     </Project>
     <Project Path="src/BimContour.Revit.Sample/BimContour.Revit.Sample.csproj" />
     <Project Path="src/BimContour.Revit.RibbonSettings/BimContour.Revit.RibbonSettings.csproj" />
-    <Project Path="src/BimContour.Revit.ParameterChecker/BimContour.Revit.ParameterChecker.csproj" />
     <Project Path="src/BimContour.Revit.Sample.Core/BimContour.Revit.Sample.Core.csproj">
-      <BuildType Solution="Debug.R22|*" Project="Debug"/>
-      <BuildType Solution="Debug.R23|*" Project="Debug"/>
-      <BuildType Solution="Debug.R24|*" Project="Debug"/>
-      <BuildType Solution="Debug.R25|*" Project="Debug"/>
-      <BuildType Solution="Debug.R26|*" Project="Debug"/>
-      <BuildType Solution="Debug.R27|*" Project="Debug"/>
-      <BuildType Solution="Release.R22|*" Project="Release"/>
-      <BuildType Solution="Release.R23|*" Project="Release"/>
-      <BuildType Solution="Release.R24|*" Project="Release"/>
-      <BuildType Solution="Release.R25|*" Project="Release"/>
-      <BuildType Solution="Release.R26|*" Project="Release"/>
-      <BuildType Solution="Release.R27|*" Project="Release"/>
-    </Project>
-    <Project Path="src/BimContour.Revit.ParameterChecker.Core/BimContour.Revit.ParameterChecker.Core.csproj">
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
       <BuildType Solution="Debug.R24|*" Project="Debug"/>
@@ -162,20 +147,6 @@
       <BuildType Solution="Release.R27|*" Project="Release"/>
     </Project>
     <Project Path="tests/BimContour.Revit.Ui.Core.Tests/BimContour.Revit.Ui.Core.Tests.csproj">
-      <BuildType Solution="Debug.R22|*" Project="Debug"/>
-      <BuildType Solution="Debug.R23|*" Project="Debug"/>
-      <BuildType Solution="Debug.R24|*" Project="Debug"/>
-      <BuildType Solution="Debug.R25|*" Project="Debug"/>
-      <BuildType Solution="Debug.R26|*" Project="Debug"/>
-      <BuildType Solution="Debug.R27|*" Project="Debug"/>
-      <BuildType Solution="Release.R22|*" Project="Release"/>
-      <BuildType Solution="Release.R23|*" Project="Release"/>
-      <BuildType Solution="Release.R24|*" Project="Release"/>
-      <BuildType Solution="Release.R25|*" Project="Release"/>
-      <BuildType Solution="Release.R26|*" Project="Release"/>
-      <BuildType Solution="Release.R27|*" Project="Release"/>
-    </Project>
-    <Project Path="tests/BimContour.Revit.ParameterChecker.Core.Tests/BimContour.Revit.ParameterChecker.Core.Tests.csproj">
       <BuildType Solution="Debug.R22|*" Project="Debug"/>
       <BuildType Solution="Debug.R23|*" Project="Debug"/>
       <BuildType Solution="Debug.R24|*" Project="Debug"/>

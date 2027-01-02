@@ -221,6 +221,7 @@ method ElementFilterDefinition BimContour.Revit.Ui.Core.ElementFilter.ElementFil
 method ElementFilterDefinition? BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinitionSerializer.Deserialize(string? json)
 method HotReloadSnapshot BimContour.Revit.Ui.HotReload.HotReloadRuntime.GetDiagnostics()
 method ICollection<ElementId> BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.GetExistingElementIds(Document document, IReadOnlyList<TRow> rows)
+method IDisposable BimContour.Revit.Ui.Progress.BusyProgress.Begin(UIApplication? application)
 method IOperationTransaction BimContour.Revit.Operations.Core.IOperationRuntime.BeginTransaction(OperationMetadata metadata, bool preview)
 method IOperationTransaction BimContour.Revit.Operations.RevitOperationRuntime.BeginTransaction(OperationMetadata metadata, bool preview)
 method IReadOnlyDictionary<string, string> BimContour.Revit.HotReload.Core.HotReloadLocator.FindLatestModuleAssemblies(string deployRoot)
@@ -389,6 +390,7 @@ method string? BimContour.Revit.HotReload.Core.HotReloadLocator.FindNewestDeploy
 method string? BimContour.Revit.HotReload.Core.HotReloadLocator.TryGetModuleName(string? assemblyName)
 method string? BimContour.Revit.Operations.RevitOperationRuntime.DocumentKey(Document? document)
 method string? BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinitionSerializer.Serialize(ElementFilterDefinition? definition)
+method string? BimContour.Revit.Ui.Docs.InstructionPage.Resolve(string docsRoot, bool isRussian)
 method string? BimContour.Revit.Ui.Services.DocumentIdentity.Key(Document? document)
 method string? BimContour.Revit.Ui.Tables.TableFiltering.GetFilterPath(DataGridColumn column)
 method string? BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.DocumentKey(Document? document)
@@ -957,6 +959,7 @@ type class BimContour.Revit.Ui.Core.Tables.ColumnFilterMatcher
 type class BimContour.Revit.Ui.Docs.DocsCatalog
 type class BimContour.Revit.Ui.Docs.DocsNode
 type class BimContour.Revit.Ui.Docs.DocsSiteGenerator
+type class BimContour.Revit.Ui.Docs.InstructionPage
 type class BimContour.Revit.Ui.HotReload.HotCommand : ExternalCommand
 type class BimContour.Revit.Ui.HotReload.HotReloadBuildInfo
 type class BimContour.Revit.Ui.HotReload.HotReloadFailureInfo
@@ -967,6 +970,7 @@ type class BimContour.Revit.Ui.Operations.OperationReviewRow
 type class BimContour.Revit.Ui.Operations.OperationReviewWindow : PluginWindow
 type class BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult> : HotCommand
 type class BimContour.Revit.Ui.Operations.OperationRibbonRunner
+type class BimContour.Revit.Ui.Progress.BusyProgress
 type class BimContour.Revit.Ui.Progress.ProgressCancellation
 type class BimContour.Revit.Ui.Progress.ProgressReport
 type class BimContour.Revit.Ui.Progress.ProgressWindowService

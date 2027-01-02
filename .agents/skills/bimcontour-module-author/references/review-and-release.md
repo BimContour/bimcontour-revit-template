@@ -36,8 +36,8 @@ The standalone template is assembled by `.github/workflows/release.yml` for Revi
   plus the MCP server per user;
 - attach `BimContour.Revit.Template.Setup-<version>.exe` to a GitHub release.
 
-The installer ships Sample, Ribbon Settings, MCP and ParameterChecker as the standalone reference
-template. Production modules and their release automation belong in
+The installer ships Sample, Ribbon Settings and MCP as the standalone template. Production
+modules, including parameter checking, and their release automation belong in
 [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). Verify compatibility before changing any
 submodule pointer there.
 

@@ -31,7 +31,7 @@ manifest owner.
 Implement `IBimContourPlugin` from `BimContour.Revit.Abstractions`:
 
 - `Name` is a stable diagnostic identity. Use the full module root, for example
-  `BimContour.Revit.ParameterChecker`.
+  `BimContour.Revit.MyModule`.
 - `OnStartup(UIControlledApplication)` resolves the localized display name from
   `application.IsRussian()`, starts the module container, then creates its ribbon. If the assembly is
   a hot replacement (`HotReloadRuntime.IsStartingHotModule`), return before creating ribbon items.
@@ -40,11 +40,14 @@ Implement `IBimContourPlugin` from `BimContour.Revit.Abstractions`:
 - Optional `IBimContourUiPlugin` gives access to the live `UIApplication` on the first Idling after
   startup. Keep that callback short.
 
-`ParameterCheckerPlugin`, `CheckParametersCommand`, `Host` and `ParameterCheckerManager` are a compact
-reference. `Host` uses `ServiceCollection` and `AddLoggingDefaults(controlledApplication, "ParameterChecker")`,
-registers a `JsonSettingsStore<AppSettings>`, `RevitTaskExecutor`, `InstructionManager`, view model,
-window and manager, and exposes `GetService<T>()`. A hot build has a new assembly identity and new
-static container state. Do not cache instances across rebuilds in stable platform statics.
+`SamplePlugin`, `SampleManager` and `Host` show the minimal module setup; `RibbonSettingsPlugin`
+shows a singleton modeless window on the shared tab. A production plugin's own `Host` typically
+uses `ServiceCollection` and `AddLoggingDefaults(controlledApplication, "<Module>")`, registers its
+settings store, `RevitTaskExecutor`, `InstructionManager`, view model, window and manager, and
+exposes `GetService<T>()`. A hot build has a new assembly identity and new static container state.
+Do not cache instances across rebuilds in stable platform statics. For DI, selection and skill
+examples, read the owning plugin in
+[bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins).
 
 ## Ribbon command
 
@@ -107,7 +110,7 @@ For table windows use `Style="{StaticResource FilterableTableStyle}"`, set
 `IsEmpty`/`Message` bound to the view model. `TableFiltering.EnsureController(grid)` returns the
 controller; subscribe to `Changed` to refresh empty-state text. `StatusMessageBar` and
 `SelectionActionBar` exist in the shared Ui; the action bar has fixed Russian text, so a localized
-module may compose its own action row with the same behavior. ParameterChecker does this.
+module may compose its own action row with the same behavior.
 
 **Never write an absolute pack URI to a hot module assembly in XAML or code.** Its Debug assembly
 name carries a stamp, so `/BimContour.Revit.MyModule;component/...` fails at runtime. Use relative
@@ -128,9 +131,9 @@ For 64-bit ids across 2022–2027 use a version-neutral helper: `ElementId.Value
 `IntegerValue` before, and reject values above `Int32.MaxValue` before constructing an old Revit id.
 
 Settings belong in `AppSettings : UiSettings`. Use a `Normalize` hook for missing lists/dictionaries.
-Persist only rules and geometry, never live Revit objects. In ParameterChecker the window editor
-auto-saves the current rules when a check starts, exposes explicit Save/Restore defaults, and the
-same store is read by the MCP skill.
+Persist only rules and geometry, never live Revit objects. A window editor can auto-save its
+editable rules when a check starts and expose explicit Save/Restore defaults; a plugin may share
+that store with its MCP skill.
 
 ## Help and localization
 
@@ -139,6 +142,7 @@ language switcher. For an in-app page, `new InstructionManager(() => DisplayName
 generates an offline HTML site under `%PUBLIC%\Documents\BimContour\<Module>\Docs` and opens the
 default browser. The title provider reads the current localized name each time.
 
-ParameterChecker keeps separate `docs-for-user/ru` and `docs-for-user/en` trees and chooses the root
-from the session language; both trees ship. Existing Sample docs are Russian, matching their original
-content. When adding a localized module, update both languages when behavior or defaults change.
+A localized module keeps separate `docs-for-user/ru` and `docs-for-user/en` trees and chooses the
+root from the session language; both trees ship. Existing Sample docs are Russian, matching their
+original content. When adding a localized module, update both languages when behavior or defaults
+change.

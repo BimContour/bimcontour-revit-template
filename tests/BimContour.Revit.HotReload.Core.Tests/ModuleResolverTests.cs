@@ -122,7 +122,7 @@ public sealed class ModuleResolverTests
         await Assert.That(settings.Profiles.ContainsKey("minimal")).IsTrue();
         settings.ActiveProfile = "minimal";
         await Assert.That(settings.IsEnabled("bimcontour.sample")).IsTrue();
-        await Assert.That(settings.IsEnabled("bimcontour.parameterchecker")).IsFalse();
+        await Assert.That(settings.IsEnabled("bimcontour.mcp")).IsFalse();
     }
 
     [Test]

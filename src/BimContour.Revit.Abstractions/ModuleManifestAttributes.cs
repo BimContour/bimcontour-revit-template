@@ -15,7 +15,7 @@ public sealed class BimContourModuleAttribute : Attribute
         Version = version;
     }
 
-    /// <summary>Stable lower-case dotted id, for example <c>bimcontour.parameterchecker</c>.</summary>
+    /// <summary>Stable lower-case dotted id, for example <c>bimcontour.sample</c>.</summary>
     public string Id { get; }
 
     /// <summary>Semantic module version, for example <c>1.0.0</c>.</summary>

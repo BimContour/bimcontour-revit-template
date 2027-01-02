@@ -1,118 +1,147 @@
 # BimContour Revit Template
 
-A starter repository for Autodesk Revit 2022–2027 add-ins. One host add-in loads modules that implement `IBimContourPlugin`. The template includes the shared WPF shell and ribbon infrastructure, Debug hot reload, ribbon settings, the minimal Sample module, the ParameterChecker reference module, the built-in developer dashboard and the optional Revit MCP bridge with its stdio server.
+A starter repository for Autodesk Revit 2022–2027 add-ins. One host add-in loads modules that implement `IBimContourPlugin`. The template includes the shared WPF shell and ribbon infrastructure, Debug hot reload, ribbon settings, the minimal Sample module, the built-in developer dashboard and the optional Revit MCP bridge with its stdio server.
 
-## Requirements
+Parameter checking and other product features are plugins, not part of this template. They live in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). See [Choosing a Revit development loop](docs/DEVELOPMENT-LOOP.md) for when this modular host is a better fit than a single add-in or another Revit toolkit.
 
-- Windows with .NET SDK 10, PowerShell 7.3+ (`pwsh`) for the CLI/tooling and a matching installed Revit version (2022–2027) for live runs.
-- GNU Make, or run the equivalent `dotnet` commands directly.
-- Node.js for the XAML pack-URI and CJK lint scripts.
+## Try the released add-in
 
-## Install the prebuilt add-in and MCP server
+Each [release](https://github.com/BimContour/bimcontour-revit-template/releases) ships `BimContour.Revit.Template.Setup-<version>.exe` for trying the working host without building the source. It is per-user, needs no administrator rights and supports 64-bit Revit 2022–2027.
 
-Each [release](https://github.com/BimContour/bimcontour-revit-template/releases) ships `BimContour.Revit.Template.Setup-<version>.exe` for users who want the working add-in without building the source. The installer is per-user (no administrator rights), supports 64-bit Revit 2022–2027, and includes the Sample, Ribbon Settings and ParameterChecker modules, the MCP bridge and its stdio server. It does not include production BimContour modules.
+**Do not enable this template and production BimContour.Revit add-ins in the same Revit session.** The installer uses its own manifest identity and payload folder under `%APPDATA%\Autodesk\Revit\Addins\<year>\BimContour.Revit.Template`, so it does not overwrite a production installation. Both packages still use the same host code. Close Revit, temporarily disable the production host if both are installed, and test only one of them per session. Users of BimContour Revit Plugins already have MCP and the production plugins in that package and do not need this template's installer.
 
-Close Revit, run the installer, then start Revit and open **MCP bridge** on the BimContour ribbon tab. For each year the installer registers `BimContour.Revit.Template.addin` and places its isolated payload under `%APPDATA%\Autodesk\Revit\Addins\<year>\BimContour.Revit.Template`. The MCP window copies a ready client configuration whose command points at that year's `BimContour.Revit.Mcp.Server\BimContour.Revit.Mcp.Server.exe`.
+1. Close Revit.
+2. Download `BimContour.Revit.Template.Setup-<version>.exe` from the release and run it.
+3. Start Revit and open a disposable model. The installed modules add the **BimContour** tab with **Developer dashboard**, **MCP bridge** and **Ribbon settings**. Sample loads as the minimal module reference.
+4. To remove the test add-in, close Revit and uninstall **BimContour Revit Template** from Windows Settings → Apps. Re-enable any production host you disabled for the test.
 
-A fresh MCP configuration starts in the read-only **Audit** profile with autostart disabled. Start the bridge explicitly in the MCP window, then connect an MCP client using the configuration copied from that window. Uninstall **BimContour Revit Template** from Windows Settings → Apps.
+The v1.0.0 installer predates the removal of the old ParameterChecker module from the template. Its live checks are recorded separately in [the v1.0.0 first-run verification](docs/V1.0.0-FIRST-RUN-VERIFICATION.md); use the current source for the reduced module set.
 
-The template installer uses its own manifest identity and payload folder, so it does not overwrite a production BimContour.Revit installation. Both packages are built from the same host, however: do not enable both add-ins in one Revit session. Existing BimContour Revit Plugins users already have MCP in that package.
+A fresh MCP configuration starts in the read-only **Audit** profile with autostart disabled. Open **MCP bridge**, start it explicitly, then connect an MCP client using the configuration copied from that window. Its command points at that year's `BimContour.Revit.Mcp.Server\BimContour.Revit.Mcp.Server.exe`.
 
-## Start a new add-in
+## Develop a renamed platform
 
-From a clone of this template repository install the project and item templates once:
+You need Windows with .NET SDK 10, PowerShell 7.3+ (`pwsh`) and GNU Make (or the equivalent `dotnet` commands). A matching installed Revit version is required only to deploy and run inside Revit; Node.js is required only for the XAML pack-URI and CJK lint scripts.
+
+From a clean clone of this template, generate a `Northwind` platform beside the checkout, add a wired `WallChecker` module, then diagnose, build and deploy it:
 
 ```powershell
 dotnet new install .
+$bim = (Resolve-Path ./bim.ps1).Path
+Set-Location ..
+& $bim new platform Northwind
+Set-Location Northwind
+./bim.ps1 add module WallChecker
+./bim.ps1 doctor -Revit 2024
+./bim.ps1 build -Revit 2024
+./bim.ps1 deploy -Revit 2024
 ```
 
-The installation registers three templates:
+`dotnet new install .` registers the platform and item templates once. To keep that registration separate from your normal template cache, set `DOTNET_CLI_HOME` to an empty temporary directory before the first command. The sibling `Northwind` directory must not exist yet.
+
+`add module WallChecker` creates `src\Northwind.Revit.WallChecker`, adds it to the solution and references it from the host. The module already registers its **WallChecker** button in the **Main** group of the shared **Northwind** tab, with a modeless WPF window, its own default geometry, settings, localized help folder and a payload smoke test. Only the host owns an `.addin` manifest.
+
+Start Revit 2024, open a disposable model and click **Northwind → Main → WallChecker** first. The window shows the active document title. `doctor` only reads installations and diagnostics, `build` compiles without deploying, and `deploy` updates your per-user registration for a Debug iteration.
+
+The complete walkthrough, including choosing a starting point and diagnosing what loaded, is in [docs/FIRST-RUN.md](docs/FIRST-RUN.md). The [v1.0.0 verification record](docs/V1.0.0-FIRST-RUN-VERIFICATION.md) lists the versions and scenarios actually exercised.
+
+### Try hot reload
+
+1. With Revit and the WallChecker window open, run `./bim.ps1 watch -Revit 2024` in the `Northwind` directory. Watch waits for edits before deploying.
+2. Change the document-title expression in `WallCheckerPlugin.cs` and a label in `DocumentView.xaml`, then save both files.
+3. Watch groups rapid edits, builds the whole solution first and skips deployment on compilation errors. After a successful deployment, reopen **WallChecker** from the original ribbon button without restarting Revit. Both changes appear together.
+4. Open **Developer dashboard** on the shared tab. Before reopening, the module shows its loaded stamp `#1`, latest stamp `#N`, *Update ready* and version `1.0.0.N`; after reopening it shows *Hot-reloaded* with loaded and latest `#N` and the newer DLL path. Use Ctrl+C to stop watching. Run tests separately.
+
+Restart Revit after changing the host, platform, abstractions, hot reload runtime, an existing ribbon registration, a profile or shared build inputs. Watch monitors source files under `src` and root build configuration and warns about files it recognizes as restart-requiring.
+
+The [v0.2 live record](docs/V0.2-VERIFICATION.md) is historical evidence from a generated platform built before the v1.0 manifests and local-version fix; it shows the workflow but is not evidence for the current release. Use the [v1.0.0 record](docs/V1.0.0-FIRST-RUN-VERIFICATION.md) for the versions tested against the release tag.
+
+### Add another ribbon command
+
+This optional example is separate from the first run. The command generator creates source only; it does not add a button, a project reference or a deployment change.
+
+```powershell
+./bim.ps1 add command CheckWalls -Module WallChecker
+```
+
+Register the new command explicitly in `src\Northwind.Revit.WallChecker\WallCheckerPlugin.cs`. Add this before `OnStartup` returns, after the existing `ShowDocumentCommand` registration:
+
+```csharp
+var command = typeof(CheckWallsCommand);
+if (!NorthwindPanel.HasPushButton<CheckWallsCommand>(panel))
+{
+    panel.AddItem(new PushButtonData(
+        command.FullName,
+        isRussian ? "Проверить стены" : "Check walls",
+        command.Assembly.Location,
+        command.FullName));
+}
+```
+
+Then deploy and restart Revit, because ribbon buttons belong to the startup registration:
+
+```powershell
+./bim.ps1 deploy -Revit 2024
+```
+
+Close and reopen Revit. The new **Check walls** button appears in the **Main** group and opens its task dialog. Editing only the command body or the module's XAML keeps the normal hot-reload loop; adding or changing a ribbon button requires this restart. The same pattern works with the direct item templates.
+
+### Templates and CLI reference
+
+The install registers three templates:
 
 | Template | Short name | Purpose |
 |---|---|---|
-| Platform | `bim-revit-platform` | Host, modules, tests, tooling; renames the brand, namespaces, assemblies, settings and bridge discovery folders and generates a new AddInId. |
-| Module | `bim-revit-module` | A button on the shared tab, WPF window with its own default geometry, settings, help page and payload smoke test. |
-| Command | `bim-revit-command` | A `HotCommand`-based Revit command for an existing module. |
+| Platform | `bim-revit-platform` | Host, modules, tests and tooling; renames the brand, namespaces, assemblies, settings and bridge discovery folders and generates a new AddInId. |
+| Module | `bim-revit-module` | A button on the shared tab, modeless WPF window with default geometry, settings, help page and payload smoke test. |
+| Command | `bim-revit-command` | A `HotCommand`-based Revit command for an existing module; ribbon registration is manual. |
 
-Create a project from the template and build it:
-
-```powershell
-dotnet new bim-revit-platform -n Northwind
-cd Northwind
-pwsh ./tooling/new-module.ps1 -Name WallChecker
-pwsh ./tooling/new-command.ps1 -Module WallChecker -Name CheckWalls
-make build REVIT=24
-```
-
-`new-module.ps1` creates `src\<Name>.Revit.<Module>`, adds it to the `.slnx` solution and adds its `ProjectReference` to the host. `new-command.ps1` adds a command under that module's `Commands` folder. Review the generated starter files, register the new command in the ribbon if it should have a button, and add permanent project references to source control.
-
-The item templates can also be called directly:
+Inside an already generated `Northwind` project, the direct item-template examples are:
 
 ```powershell
 dotnet new bim-revit-module -n WallChecker --PlatformName Northwind -o src\Northwind.Revit.WallChecker
 dotnet new bim-revit-command -n CheckWalls --PlatformName Northwind --Module WallChecker -o src\Northwind.Revit.WallChecker\Commands
 ```
 
-The platform template sets `PlatformName` to the project name passed with `-n`. The MCP bridge is included by default; set the MSBuild property `BimContourIncludeMcp=false` (or the renamed `NorthwindIncludeMcp=false`) to build a smaller host without MCP or its help files. `BimContourIncludeRibbonSettings=false` removes the settings module in the same way. Sample and the consumer module manifest remain available in every configuration.
+The platform template sets `PlatformName` to the project name passed with `-n`. The MCP bridge is included by default; set `BimContourIncludeMcp=false` (or the renamed `NorthwindIncludeMcp=false`) to build a smaller host without MCP or its help files. `BimContourIncludeRibbonSettings=false` removes the settings module in the same way. Sample and the consumer module manifest remain available in every configuration.
 
-## Local CLI
-
-The repository includes a PowerShell 7.3+ entry point. Install the templates once as described above. Start in the template repository and create a sibling project.
+Runnable examples in a generated project:
 
 ```powershell
-$bim = (Resolve-Path ./bim.ps1).Path
-Set-Location ..
-& $bim new platform Northwind
-Set-Location Northwind
-./bim.ps1 add module WallChecker
-./bim.ps1 add command CheckWalls -Module WallChecker
 ./bim.ps1 doctor -Revit 2024
-./bim.ps1 build -Revit 2024
 ./bim.ps1 test
-./bim.ps1 package [-Project path] [-Version 1.0.0] [-Revit 2024] [-Output dir] [-Json]
-./bim.ps1 upgrade -Version 1.1.0 [-Project path] [-Preview|-Apply] [-Json]
-./bim.ps1 profile [-List] [-Name default|minimal] [-Enable id,id] [-Disable id] [-Json]
+./bim.ps1 profile -List
 ```
 
-The generated module adds a button to the shared platform tab's Main panel, a modeless WPF window, localized-name help folder and a PowerShell smoke test for the staged Release payload. Additional commands (`bim.ps1 add command`) need their own ribbon registration. The CLI calls the existing scripts and Make targets.
+The full command syntax, where brackets mark optional arguments, is:
 
-Run `./bim.ps1 doctor -Json` to inspect all supported years. It checks SDK selection, default Revit installation folders, per-user and machine registrations, missing or duplicate host assemblies and local MCP discovery records. It never connects to the bridge. A running process does not guarantee a responsive session. Errors return exit code 1. A stopped optional bridge is informational.
+| Command | Syntax |
+|---|---|
+| Package | `./bim.ps1 package [-Project path] [-Version 1.0.0] [-Revit 2024] [-Output dir] [-Json]` |
+| Upgrade | `./bim.ps1 upgrade -Version 1.1.0 [-Project path] [-Preview\|-Apply] [-Json]` |
+| Profile | `./bim.ps1 profile [-List] [-Name default\|minimal] [-Enable id,id] [-Disable id] [-Json]` |
 
-### Try hot reload
-
-The complete walkthrough, including when to choose a single add-in instead of this host, is in [docs/FIRST-RUN.md](docs/FIRST-RUN.md). The short version:
-
-1. Run `./bim.ps1 deploy -Revit 2024` once. This updates your per-user add-in registration. Start Revit and open **WallChecker** on the shared **Northwind** tab in the **Main** group.
-2. Run `./bim.ps1 watch -Revit 2024` in the project directory. Watch waits for edits before deploying.
-3. Change a label in `DocumentView.xaml` and the document-title expression in `WallCheckerPlugin.cs`. Save both files. Watch groups rapid edits, builds first and skips deployment on compilation errors.
-4. After a successful deployment, reopen **WallChecker** from the original ribbon button. Verify both changes in the same Revit process. Use Ctrl+C to stop watching.
-5. Open **Developer dashboard** on the same tab. Before reopening, the module shows loaded stamp `#1`, latest stamp `#N` and *Update ready*; after reopening it shows *Hot-reloaded*, loaded and latest `#N`, version `0.0.0.N` and a DLL path in the newer deploy folder. The [verification record](docs/V0.2-VERIFICATION.md) captures an actual run.
-
-Restart Revit after changing the host, platform, abstractions, hot reload runtime, existing ribbon registration or shared build inputs. Watch monitors source files under `src` and root build configuration and warns about files it recognizes as restart-requiring. Run tests separately.
+Run `./bim.ps1 doctor -Json` to inspect all supported years. It checks SDK selection, default Revit installation folders, per-user and machine registrations, missing or duplicate host assemblies and local MCP discovery records. It never connects to the bridge. Errors return exit code 1; a stopped optional bridge is informational.
 
 ### Developer dashboard
 
-The host's **Developer dashboard** button opens a modeless diagnostics window that refreshes once per second while visible. Only tables whose values changed are rebuilt, so row selection and automation peers stay stable between real state changes. It shows host startup timings, loaded and latest stamps with DLL paths, hot reload state and restart guidance, failures recorded by the host or loader, registered modeless windows and the host/hot-reload/exception logs. The footer separates transient action messages from **Updated at**, which is the completion time of the last actual snapshot. Eligible module commands can be run again through an external-event Revit API context and the normal newest-build route; availability is checked with `IExternalCommandAvailability` when implemented. Diagnostics are in-memory and read-only. See [docs/FIRST-RUN.md](docs/FIRST-RUN.md#diagnose-what-is-loaded) for the exact semantics.
-
-### ParameterChecker reference module
-
-**ParameterChecker** is the complete reference feature on the shared **Parameters** panel. Its **Parameter checker** button checks selected elements for missing or empty required parameters and configured placeholder values, presents a localized (English/Russian) filterable results table, selects offending elements back in Revit, persists editable rules and window geometry, and opens localized help. The pure rule engine is `BimContour.Revit.ParameterChecker.Core` with TUnit tests. When MCP is present, the same rules are exposed as the read-only skill `parameter_checker.check` (`skill_parameter_checker_check`); it is disabled until explicitly enabled in **MCP → Skills**. **Set parameter** is the reference write operation: it collects typed input and conflict policy, runs a rollback preview, opens the WPF review (counts, before/proposed rows, incomplete-coverage warning, Locate, export, exclusions/recompute, explicit Approve), commits only after review, rejects stale previews and is exposed to MCP only as the strict-preview tool `bim_op_parameterchecker_set_text_parameter`. **Operation history** shows the redacted local log of ribbon/MCP runs. The module has no compile-time reference to MCP and its buttons work when the host is built without it. See [Typed operations](docs/OPERATIONS.md), [Model changes](docs/MODEL-CHANGES.md) and the [English help](src/BimContour.Revit.ParameterChecker/docs-for-user/en/01.%20Getting%20started.md). Keep Sample as the minimal layout reference; use ParameterChecker as the complete feature reference.
+The host's **Developer dashboard** button opens a modeless diagnostics window that refreshes once per second while visible. Only tables whose values changed are rebuilt, so row selection and automation peers stay stable between real state changes. It shows host startup timings, loaded and latest stamps with DLL paths, hot reload state and restart guidance, failures recorded by the host or loader, registered modeless windows and the host/hot-reload/exception logs. The footer appears only for action messages and errors. Eligible module commands can be run again through an external-event Revit API context and the normal newest-build route; availability is checked with `IExternalCommandAvailability` when implemented. Diagnostics are in-memory and read-only. See [docs/FIRST-RUN.md](docs/FIRST-RUN.md#diagnose-what-is-loaded) for the exact semantics.
 
 ### Shared operations
 
-New model-changing business logic is implemented once as a typed operation (`BimContour.Revit.Operations.Core` and the Revit adapter in `Platform`) and dispatched through the shared policy from a hot-reload-compatible ribbon command, tests and an explicitly opted-in MCP tool. The dispatcher owns validation, document and permission checks, edit-constraint preflight, one transaction per write, rollback previews with normalized change sets, stale-preview rejection, cancellation at safe boundaries, read-back verification, audit and redacted local history. MCP write operations always require a real rollback preview (`dryRun: true`) followed by a single-use, input- and document-bound approval token; the default Audit profile stays read-only. ParameterChecker demonstrates the full path, including the WPF review. See [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/MODEL-CHANGES.md](docs/MODEL-CHANGES.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+New model-changing business logic is implemented once as a typed operation (`BimContour.Revit.Operations.Core` and the Revit adapter in `Platform`) and dispatched through the shared policy from a hot-reload-compatible ribbon command, tests and an explicitly opted-in MCP tool. The dispatcher owns validation, document and permission checks, edit-constraint preflight, one transaction per write, rollback previews with normalized change sets, stale-preview rejection, cancellation at safe boundaries, read-back verification, audit and redacted local history. MCP write operations always require a real rollback preview (`dryRun: true`) followed by a single-use, input- and document-bound approval token; the default Audit profile stays read-only. The shared UI provides the review window, progress and operation history used by plugins; concrete operations ship with their plugins in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). See [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/MODEL-CHANGES.md](docs/MODEL-CHANGES.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Repository coding-agent skill
 
-[`.agents/skills/bimcontour-module-author/SKILL.md`](.agents/skills/bimcontour-module-author/SKILL.md) covers modules, commands, windows, MCP skills, tests, diagnostics, review and explicit release preparation. It is shared by Codex and other Agent Skills-compatible tools; `.dsh/skills/bimcontour-module-author/SKILL.md` is the pointer for DSH. The canonical skill and its references also ship in generated projects (brand names are renamed by the template).
+[`.agents/skills/bimcontour-module-author/SKILL.md`](.agents/skills/bimcontour-module-author/SKILL.md) covers modules, commands, windows, MCP skills, typed operations, tests, diagnostics, review and explicit release preparation. It is shared by Codex and other Agent Skills-compatible tools; `.dsh/skills/bimcontour-module-author/SKILL.md` is the pointer for DSH. The canonical skill and its references also ship in generated projects (brand names are renamed by the template).
 
 ## Build and develop
 
 Use Windows with .NET SDK 10 and GNU Make. Run `make build REVIT=24` to compile without installing, `make test` for the Core tests, or `make deploy REVIT=24` to deploy a versioned Debug build. Open Revit once to load the host, then reopen a module from the ribbon after each deployment. Changes to the stable host or hot reload runtime require restarting Revit.
 
-Use `src/BimContour.Revit.Sample` as a starting point for a module. Give the module its own project and ribbon button and add a project reference and help content to the host. Only the host owns an `.addin` manifest.
+Use `src/BimContour.Revit.Sample` as the starting point for a module. Give the module its own project and ribbon button and add a project reference and help content to the host. Only the host owns an `.addin` manifest.
 
-Generated projects use their own settings directory (`%PUBLIC%\Documents\<Platform>`), bridge discovery directory (`%LOCALAPPDATA%\<Platform>\bridges`) and manifest identity. The template can therefore be installed next to BimContour or another generated add-in without sharing mutable state. Debug `Clean` no longer deletes entries under the real Revit Addins folder; remove an old development deployment explicitly when it is no longer needed.
+Generated projects use their own settings directory (`%PUBLIC%\Documents\<Platform>`), bridge discovery directory (`%LOCALAPPDATA%\<Platform>\bridges`) and manifest identity. Debug `Clean` no longer deletes entries under the real Revit Addins folder; remove an old development deployment explicitly when it is no longer needed.
 
 ## Consume the platform
 
@@ -151,19 +180,21 @@ Element ids are parsed as signed 64-bit values. Revit 2024+ accepts positive 64-
 
 ## Tests
 
-In the original template checkout, run `pwsh -File tooling/test-template.ps1 -Revit 24` to reproduce one year of the generated-platform CI matrix. It creates a temporary Northwind project, compiles a stamped Debug host without MCP and stages a sealed Release host with MCP, ParameterChecker and localized module help. It checks that the expected modules are present, that the generated host's optional MCP build excludes MCP binaries while keeping generated and reference modules, and that installer inputs are intact without installing or publishing a release. The generator test and its workflow are excluded from generated projects.
+In the original template checkout, run `pwsh -File tooling/test-template.ps1 -Revit 24` to reproduce one year of the generated-platform CI matrix. It creates a temporary Northwind project, compiles a stamped Debug host without MCP and stages a sealed Release host with MCP and localized module help. It checks the expected module set, that ParameterChecker is absent from the template payload, that the optional MCP build excludes MCP binaries while keeping generated modules, and that installer inputs are intact without installing or publishing a release. The generator test and its workflow are excluded from generated projects.
 
 Run `./tooling/test-doctor.ps1` and `./tooling/test-watch.ps1` to check CLI behavior using temporary fixtures without touching active add-ins.
 
 ```powershell
 make test                 # Core tests (no Revit process required)
-make test-revit REVIT=24  # Sample and MCP transaction tests inside the Revit API context
+make test-revit REVIT=24  # Revit-hosted fixture and transaction tests
 make format-check
 make lint-xaml
 make lint-cjk
 ```
 
-The Core suite includes the typed-operation registry, schema/binder, dispatcher, rollback/cancellation, read-back and strict MCP approval policy; v0.4 preview diffs, stale-preview rejection, preflight abort/skip/review policies, exclusions, change-set export, redacted history/retention and unknown-outcome handling; the ParameterChecker rule engine and text-edit validation; progress cancellation/repeated-run state; and hot-reload locator helpers. It also includes a fake TCP bridge driving the stdio server through its streams plus ElementId parsing and settings safety. The Revit-hosted tests under `tests/BimContour.Revit.Sample.Tests` now include temporary-document/element-builder/assertion fixtures and live operation tests for diffs, preflight, rollback and two-document MCP approval. They require a licensed running Revit (`tooling/test-revit-live.ps1 -Revit <year>` on a self-hosted runner); consult [docs/V0.2-VERIFICATION.md](docs/V0.2-VERIFICATION.md), [docs/V0.3-VERIFICATION.md](docs/V0.3-VERIFICATION.md) and [docs/V0.4-VERIFICATION.md](docs/V0.4-VERIFICATION.md) for checks actually run and what was not run.
+The Core suite includes typed-operation registry, schema/binder, dispatcher, rollback/cancellation, read-back, strict MCP approval, preview diffs, stale rejection, preflight policies, exclusions, export, redacted history/retention and unknown outcomes; progress cancellation/repeated-run state; hot-reload locator helpers; a fake TCP bridge driving the stdio server; ElementId parsing and settings safety. It no longer contains plugin-specific tests: concrete plugins and their Core suites live in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins).
+
+The Revit-hosted project under `tests/BimContour.Revit.Sample.Tests` provides throwaway-document, element-builder and assertion fixtures, a Sample smoke test and MCP transaction-safety tests. Run it against a licensed Revit with `pwsh -File tooling/test-revit-live.ps1 -Revit 24`. Skipped live checks are reported separately from Core and build results. Consult [docs/V0.2-VERIFICATION.md](docs/V0.2-VERIFICATION.md), [docs/V0.4-VERIFICATION.md](docs/V0.4-VERIFICATION.md), [docs/V1.0-VERIFICATION.md](docs/V1.0-VERIFICATION.md) and [the current first-run record](docs/V1.0.0-FIRST-RUN-VERIFICATION.md) for what each run actually covered.
 
 Release builds are compiled for all supported years with:
 

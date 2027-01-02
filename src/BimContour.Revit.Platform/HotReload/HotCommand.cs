@@ -12,6 +12,9 @@ namespace BimContour.Revit.Ui.HotReload;
 /// </summary>
 public abstract class HotCommand : ExternalCommand
 {
+    // Supplied by the host so the stable platform does not depend on the stamped WPF toolkit.
+    internal static Func<UIApplication, IDisposable>? BeginProgress { get; set; }
+
     /// <inheritdoc />
     public override void Execute()
     {
@@ -19,6 +22,7 @@ public abstract class HotCommand : ExternalCommand
 
         try
         {
+            using var busy = BeginProgress?.Invoke(application);
             if (HotReloadRuntime.TryRunNewest(this, application)) return;
 
             RunOwn(application);

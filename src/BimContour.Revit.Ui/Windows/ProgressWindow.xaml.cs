@@ -53,6 +53,9 @@ public sealed partial class ProgressWindow
         Title = session.Title;
         TitleText.Text = session.Title;
         CancelButton.Content = session.CancelText;
+        if (string.IsNullOrEmpty(session.CancelText)) CancelButton.Visibility = System.Windows.Visibility.Collapsed;
+        MessageText.Text = session.Message;
+        ProgressBarControl.IsIndeterminate = session.Total <= 0;
 
         Closed += OnClosed;
         Loaded += OnLoaded;

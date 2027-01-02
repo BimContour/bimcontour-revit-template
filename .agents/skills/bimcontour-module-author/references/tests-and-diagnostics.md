@@ -11,10 +11,10 @@
 
 `make test` is the canonical Core list; new Core test projects must be added to the `test` recipe.
 Core test projects target `net10.0`, use TUnit, reference only the Core project and use plain
-`[Test]` methods with `await Assert.That(...)`. ParameterChecker covers clean data, missing, empty
-and null values, trimmed and case-insensitive names, duplicate observations and rules, placeholders
-in any parameter, a required placeholder reported once, multiple elements, empty rules and null
-arguments. Test rule decisions, not WPF or Revit wrappers, in Core.
+`[Test]` methods with `await Assert.That(...)`. Cover clean input, missing/empty/null values,
+trimming and case-insensitivity, duplicates, boundaries, malformed input and empty rules. Test
+rule decisions, not WPF or Revit wrappers, in Core. Plugin-specific Core suites, including the
+production parameter checker, live with their plugins in the production repository.
 
 The original-template generator test creates an isolated temporary Northwind project, runs the CLI
 module/command scaffolding, compiles a stamped Debug host without MCP and stages a sealed Release

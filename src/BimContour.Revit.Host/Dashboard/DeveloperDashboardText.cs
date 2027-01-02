@@ -132,7 +132,6 @@ internal sealed class DeveloperDashboardText
     public string OpenLogFailed => T("Не удалось открыть журнал: {0}", "Could not open the log: {0}");
     public string OpenFolderFailed => T("Не удалось открыть папку журналов: {0}", "Could not open the logs folder: {0}");
 
-    public string UpdatedAt => T("Обновлено в {0:HH:mm:ss}", "Updated at {0:HH:mm:ss}");
     public string StageScan => T("Сканирование развёртывания", "Deployment scan");
     public string StageHotLoad => T("Горячая загрузка", "Hot load");
     public string StageNewModule => T("Загрузка нового модуля", "New module load");

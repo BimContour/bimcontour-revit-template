@@ -12,10 +12,11 @@ namespace BimContour.Revit.Ui.Progress;
 ///     <c>Report</c> is called from the Revit thread tens of thousands of times and must never
 ///     touch the window thread; the window polls the latest values with its own 100 ms timer.
 /// </summary>
-internal sealed class ProgressSession
+internal sealed class ProgressSession : IDisposable
 {
     private const string ThreadName = "BimContour.ProgressWindow";
 
+    private IDisposable? _suppression;
     private readonly Thread _thread;
     private readonly IntPtr _ownerHandle;
     private readonly string _cancelText;
@@ -92,14 +93,22 @@ internal sealed class ProgressSession
     {
         _closed = true;
         _cancellation.NotifyClosed();
+        RequestShutdown();
     }
 
     /// <summary>
     ///     Starts the STA thread that pumps the window's dispatcher. Returns immediately: a
     ///     <see cref="Close" /> racing the startup is handled by the closed check inside the run loop.
     /// </summary>
-    public void Start()
+    public void Start(bool explicitProgress = false)
     {
+        if (explicitProgress) _suppression = BusyProgress.Gate.Suppress();
+        if (_closed)
+        {
+            ReleaseSuppression();
+            return;
+        }
+
         try
         {
             _thread.Start();
@@ -109,6 +118,7 @@ internal sealed class ProgressSession
             Log("Failed to start the progress window thread: " + exception);
             _closed = true;
             _disposed = true;
+            ReleaseSuppression();
         }
     }
 
@@ -142,8 +152,13 @@ internal sealed class ProgressSession
     public void Close()
     {
         _closed = true;
+        ReleaseSuppression();
         RequestShutdown();
     }
+
+    public void Dispose() => Close();
+
+    private void ReleaseSuppression() => Interlocked.Exchange(ref _suppression, null)?.Dispose();
 
     private void RequestShutdown()
     {
@@ -180,6 +195,7 @@ internal sealed class ProgressSession
 
         dispatcher.ShutdownStarted -= OnShutdownStarted;
         _disposed = true;
+        ReleaseSuppression();
     }
 
     private void OnShutdownStarted(object? sender, EventArgs e)
@@ -197,7 +213,7 @@ internal sealed class ProgressSession
         try
         {
             _window = new ProgressWindow(this, _ownerHandle, _snapshot);
-            _window.Show();
+            if (!_closed) _window.Show();
         }
         catch (Exception exception)
         {

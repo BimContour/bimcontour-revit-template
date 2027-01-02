@@ -4,6 +4,7 @@ using BimContour.Revit.Mcp.Services;
 using BimContour.Revit.Mcp.Utils;
 using Newtonsoft.Json.Linq;
 using Nice3point.TUnit.Revit;
+using Nice3point.TUnit.Revit.Limiters;
 
 namespace BimContour.Revit.Sample.Tests;
 
@@ -11,6 +12,7 @@ namespace BimContour.Revit.Sample.Tests;
 ///     Revit API regression tests for MCP transaction boundaries. The TUnit Revit executor runs these
 ///     in the Revit API context; UI-only handlers are not loaded by this headless host.
 /// </summary>
+[ParallelLimiter<RevitParallelLimit>]
 public sealed class TransactionSafetyTests : RevitApiTest
 {
     private Document _document = null!;

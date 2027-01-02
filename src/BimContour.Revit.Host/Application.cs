@@ -88,6 +88,7 @@ public class Application : ExternalApplication
     /// <inheritdoc />
     public override void OnStartup()
     {
+        HotCommand.BeginProgress = Ui.Progress.BusyProgress.Begin;
         HostDiagnostics.Begin();
         var version = typeof(Application).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
@@ -192,6 +193,7 @@ public class Application : ExternalApplication
     /// <inheritdoc />
     public override void OnShutdown()
     {
+        HotCommand.BeginProgress = null;
         try
         {
             Dashboard.DeveloperDashboard.PersistGeometryIfShown();

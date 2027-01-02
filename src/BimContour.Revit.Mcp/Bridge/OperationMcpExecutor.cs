@@ -276,6 +276,7 @@ public sealed class OperationMcpExecutor : IDisposable
             if (!_owner._execution.TryStartExecution()) return;
             try
             {
+                using var busy = Ui.Progress.BusyProgress.Begin(application);
                 _owner._handler.Execute(application, _owner);
             }
             finally

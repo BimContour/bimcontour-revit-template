@@ -118,6 +118,7 @@ public sealed class McpSkillExecutor : IDisposable
 
             try
             {
+                using var busy = Ui.Progress.BusyProgress.Begin(application);
                 _owner._handler.Execute(application);
             }
             finally

@@ -6,13 +6,13 @@ Keep one add-in manifest in `BimContour.Revit.Host`. The host loads `IBimContour
 
 Use `BimContour.Revit.Ui` for window, theme, table and help behavior. Use Nice3point Toolkit and Extensions for Revit integration where applicable. `*.Core` projects remain independent of the Revit API. Centralize NuGet versions in `Directory.Packages.props`.
 
-Keep production modules and production installer release automation in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). Verify compatibility before updating its submodule pointer. This repository's `release` workflow publishes only the standalone template add-in (Sample, Ribbon Settings, the ParameterChecker reference module and MCP, with the MCP stdio server); keep it free of production modules.
+Keep production modules and production installer release automation in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). Verify compatibility before updating its submodule pointer. This repository's `release` workflow publishes only the standalone template add-in (Sample, Ribbon Settings and MCP, with the MCP stdio server); keep it free of production modules. Parameter checking and other feature plugins belong in the production repository, not here.
 
 Write repository documentation and commit messages in English. Keep localized in-app help consistent with the application's language.
 
 ## Coding-agent guidance
 
-Start with the repository skill in [`.agents/skills/bimcontour-module-author/SKILL.md`](.agents/skills/bimcontour-module-author/SKILL.md). It covers modules, ribbon commands, windows, MCP skills, typed operations, Core tests, hot reload diagnosis, review and release preparation. ParameterChecker is the complete reference module, including the v0.3 write operation and v0.4 preview/review/history flow; keep Sample minimal.
+Start with the repository skill in [`.agents/skills/bimcontour-module-author/SKILL.md`](.agents/skills/bimcontour-module-author/SKILL.md). It covers modules, ribbon commands, windows, MCP skills, typed operations, Core tests, hot reload diagnosis, review and release preparation. Keep Sample minimal; concrete feature modules and their examples belong in the production repository, while the shared operations/UI platform stays reusable here.
 
 New model-changing business logic goes through the shared typed-operation dispatcher (`BimContour.Revit.Operations.Core` plus the `Platform` Revit adapter). The dispatcher owns validation policy, permissions, document checks, the transaction, cancellation, preview/approval, read-back and audit. Do not start a competing transaction inside an operation or expose an operation to MCP implicitly. Existing read-only skills and ported MCP commands remain supported.
 
