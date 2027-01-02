@@ -28,6 +28,26 @@ another.
   run in v1.0. Previous v0.4/v0.5 records remain historical; host startup changed in v1.0, so the
   installer is not claimed compatible until the release workflow is rerun.
 
+## Post-release first-run verification (2027-01-02)
+
+These results are separate from the v1.0 package-release run above. The v1.0.0 installer was
+downloaded from the GitHub release; generated platforms came from a clean corrected source
+snapshot with ParameterChecker removed. Full steps and timestamps are in
+[V1.0.0-FIRST-RUN-VERIFICATION.md](V1.0.0-FIRST-RUN-VERIFICATION.md).
+
+| Revit | Current source build (Release) | v1.0.0 installer | Automated live tests | Manual generated-platform UI |
+|---|---|---|---|---|
+| 2022 | PASS | Not run | Not run (not installed) | Not run |
+| 2023 | PASS | Not run | Not run (not installed) | Not run |
+| 2024 | PASS (Debug + Release) | Installed, ribbon and ParameterChecker window opened, uninstalled | **PASS, 7/7** on 2024.3 (24.3.60.12) | **PASS**: generated WallChecker opened, C#+XAML hot reload, failed build kept previous module |
+| 2025 | PASS | Not run | Not run (not installed) | Not run |
+| 2026 | PASS | Not run | Not run (not installed) | Not run |
+| 2027 | PASS | Not run | Not run (installed, not launched) | Not run |
+
+The current template ships Sample, RibbonSettings and MCP; ParameterChecker belongs to the
+plugins repository. The v1.0.0 installer still contains the historical ParameterChecker module.
+No current-branch installer rebuild/signing or live MCP client call is claimed.
+
 ## Known limitations
 
 - Manifest/profile evaluation happens at host startup; a profile change needs a Revit restart.

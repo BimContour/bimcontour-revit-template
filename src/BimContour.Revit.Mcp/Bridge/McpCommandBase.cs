@@ -155,6 +155,7 @@ public abstract class McpCommandBase : IRevitMcpCommand
             Exception? failure = null;
             try
             {
+                using var busy = Ui.Progress.BusyProgress.Begin(app);
                 if (!_owner.IsReadOnly) DocumentTarget.Verify(_owner._target, app);
                 using var group = _owner.IsReadOnly ? null : TryStartGroup(app);
                 _owner.Handler.Execute(app);

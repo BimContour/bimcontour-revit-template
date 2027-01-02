@@ -22,7 +22,6 @@ test: ## Run the platform and MCP Core tests
 	dotnet test tests/BimContour.Revit.Analyzers.Tests/BimContour.Revit.Analyzers.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.HotReload.Core.Tests/BimContour.Revit.HotReload.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.Operations.Core.Tests/BimContour.Revit.Operations.Core.Tests.csproj -c Debug
-	dotnet test tests/BimContour.Revit.ParameterChecker.Core.Tests/BimContour.Revit.ParameterChecker.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.Sample.Core.Tests/BimContour.Revit.Sample.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.Ui.Core.Tests/BimContour.Revit.Ui.Core.Tests.csproj -c Debug
 

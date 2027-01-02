@@ -312,25 +312,16 @@
                 <Style TargetType="Border">
                     <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
                     <Style.Triggers>
+                        <DataTrigger Binding="{Binding StatusMessage}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding IsStatusError}" Value="True">
                             <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" TextWrapping="Wrap" />
-                <TextBlock
-                    Grid.Column="1"
-                    Text="{Binding FreshnessMessage}"
-                    Margin="16,0,0,0"
-                    VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </Grid>
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" />
         </Border>
     </Grid>
 </windows:PluginWindow>

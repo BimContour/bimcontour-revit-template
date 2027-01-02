@@ -4,7 +4,7 @@ namespace BimContour.Revit.Operations.Core;
 
 /// <summary>
 ///     Stable identifier of an operation. The canonical form is lower-case ASCII with dot, dash or
-///     underscore separators, for example <c>parameterchecker.set_text_parameter</c>. The value is
+///     underscore separators, for example <c>sample.set_text_parameter</c>. The value is
 ///     the routing key across the ribbon, tests and MCP, so it must not change with a UI label or a
 ///     module build stamp.
 /// </summary>

@@ -163,7 +163,11 @@ public sealed class PortedCommandExecutor : IPortedCommandInvoker, IDisposable
             _owner = owner;
         }
 
-        public void Execute(UIApplication application) => _owner._handler.Execute(application);
+        public void Execute(UIApplication application)
+        {
+            using var busy = Ui.Progress.BusyProgress.Begin(application);
+            _owner._handler.Execute(application);
+        }
 
         public string GetName() => "BimContour MCP command kernel";
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BimContour.Revit.Ui.Progress;
 using ExternalEvent = Nice3point.Revit.Toolkit.External.ExternalEvent;
 
 namespace BimContour.Revit.Ui.Services;
@@ -38,6 +39,7 @@ public sealed class RevitTaskExecutor
 
     private void DrainQueue()
     {
+        using var busy = BusyProgress.Begin(UiApplicationProvider.Current);
         while (true)
         {
             Action? action;

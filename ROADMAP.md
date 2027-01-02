@@ -23,10 +23,10 @@ Create, deploy and diagnose a working module from a clean checkout.
 | P0 | [#9 Diagnose installations with bim doctor](https://github.com/BimContour/bimcontour-revit-template/issues/9) | Explain why a local installation fails before opening Revit. |
 | P0 | [#10 Show loaded modules and hot reload state in a developer dashboard](https://github.com/BimContour/bimcontour-revit-template/issues/10) | Make the active build visible inside Revit. |
 | P0 | [#11 Ship repository skills for Codex and other coding agents](https://github.com/BimContour/bimcontour-revit-template/issues/11) | Help contributors generate modules that follow the host contract. |
-| P0 | [#12 Build a ParameterChecker reference module](https://github.com/BimContour/bimcontour-revit-template/issues/12) | Give a new user a working example while preserving Sample as the minimal reference. |
+| P0 | [#12 Build a ParameterChecker reference module](https://github.com/BimContour/bimcontour-revit-template/issues/12) | Historical: ParameterChecker is a regular plugin and was removed from the template; it belongs to [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). Sample remains the minimal reference. |
 | P0 | [#13 Document the first run and demonstrate live hot reload](https://github.com/BimContour/bimcontour-revit-template/issues/13) | Let readers reproduce the workflow from the published template. |
 
-**Completion check** — Generate a renamed platform, run ParameterChecker, then change a command and its XAML in the same Revit session. Confirm the new build in the dashboard.
+**Completion check** — Generate a renamed platform with Sample and a generated module, then change a command and its XAML in the same Revit session. Confirm the new build in the dashboard.
 
 ## [v0.3 · Shared operations](https://github.com/BimContour/bimcontour-revit-template/milestone/2)
 
@@ -47,7 +47,7 @@ Review proposed changes, handle worksharing constraints and verify the outcome.
 | Priority | Work item | Outcome |
 | --- | --- | --- |
 | P1 | [#17 Capture parameter diffs and reject stale previews](https://github.com/BimContour/bimcontour-revit-template/issues/17) | Prevent writes based on obsolete model values. |
-| P1 | [#18 Review proposed model changes in WPF](https://github.com/BimContour/bimcontour-revit-template/issues/18) | Help users inspect the impact of an operation before approval. |
+| P1 | [#18 Review proposed model changes in WPF](https://github.com/BimContour/bimcontour-revit-template/issues/18) | Shared WPF review/progress/history UI remains in the platform; concrete operation examples belong to their plugins. |
 | P1 | [#19 Check worksharing and edit constraints before writes](https://github.com/BimContour/bimcontour-revit-template/issues/19) | Report likely edit failures before starting a bulk operation. |
 | P1 | [#20 Provide a local operation history and result verification](https://github.com/BimContour/bimcontour-revit-template/issues/20) | Help users distinguish previews, rollbacks, partial commits and unknown outcomes. |
 | P1 | [#21 Provide Revit test fixtures and end-to-end coverage](https://github.com/BimContour/bimcontour-revit-template/issues/21) | Extend the existing TUnit suite with repeatable module and host tests. |
@@ -79,7 +79,7 @@ Support compatible modules across the documented Revit and platform versions.
 
 ## Delivery sequence and boundaries
 
-1. Keep Sample as the minimal reference. Use ParameterChecker to demonstrate an end-to-end workflow without shipping production plugins in the template.
+1. Keep Sample as the minimal reference. Production plugins, including parameter checking, live in the plugins repository; the template carries only shared platform infrastructure and its minimal modules.
 2. Establish the typed dispatcher before building adapters. Preserve existing skills and keep MCP exposure opt-in. The default Audit profile stays read-only.
 3. Start with parameter diffs. Recheck the live document and affected values before applying changes. Report incomplete coverage for geometry and dependent elements. Worksharing preflight cannot guarantee commit success.
 4. Use integration tests to establish compatibility before stabilizing the SDK. Track compilation, live Revit checks and installer verification separately for 2022–2027.

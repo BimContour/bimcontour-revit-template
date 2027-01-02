@@ -18,9 +18,9 @@ Every module assembly can declare its identity and constraints before any code r
 - **Dependencies** are zero or more ids with a SemVer range. Capabilities are informational names
   for teams selecting modules; they do not auto-enable dependencies.
 - Legacy module DLLs without an attribute are accepted as wildcard-version legacy modules for
-  backward compatibility. New modules should declare a manifest. The four template modules declare
-  `bimcontour.sample`, `bimcontour.ribbonsettings`, `bimcontour.mcp` and
-  `bimcontour.parameterchecker` at 1.0.0 for host `>=1.0.0 <2.0.0` and Revit `2022-2027`.
+  backward compatibility. New modules should declare a manifest. The three template modules declare
+  `bimcontour.sample`, `bimcontour.ribbonsettings` and `bimcontour.mcp` at 1.0.0 for host
+  `>=1.0.0 <2.0.0` and Revit `2022-2027`.
 
 ## Pre-startup validation
 
@@ -35,7 +35,7 @@ effective order to its log, for example:
 
 ```
 module profile 'default' (module-profiles.json). Profile changes apply after Revit restarts.
-load order: bimcontour.sample 1.0.0 -> bimcontour.parameterchecker 1.0.0 -> ...
+load order: bimcontour.mcp 1.0.0 -> bimcontour.ribbonsettings 1.0.0 -> bimcontour.sample 1.0.0
 ```
 
 A missing, disabled or incompatible dependency blocks the dependent. Cycles reject all modules in
@@ -55,8 +55,8 @@ managed without editing code:
 ```powershell
 ./bim.ps1 profile -List
 ./bim.ps1 profile -Name minimal -List
-./bim.ps1 profile -Name default -Disable bimcontour.parameterchecker
-./bim.ps1 profile -Enable bimcontour.parameterchecker
+./bim.ps1 profile -Name default -Disable bimcontour.mcp
+./bim.ps1 profile -Enable bimcontour.mcp
 ./bim.ps1 profile -List -Json
 ```
 

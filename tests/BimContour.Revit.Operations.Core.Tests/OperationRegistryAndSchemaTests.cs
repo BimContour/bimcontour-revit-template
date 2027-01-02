@@ -8,8 +8,8 @@ public sealed class OperationRegistryAndSchemaTests
     [Test]
     public async Task OperationIdAcceptsCanonicalAndRejectsUnsafeValues()
     {
-        await Assert.That(OperationId.Parse("parameterchecker.set_text_parameter").Value)
-            .IsEqualTo("parameterchecker.set_text_parameter");
+        await Assert.That(OperationId.Parse("sample.set_text_parameter").Value)
+            .IsEqualTo("sample.set_text_parameter");
         await Assert.That(OperationId.TryParse("Bad Upper", out _)).IsFalse();
         await Assert.That(OperationId.TryParse(".leading", out _)).IsFalse();
         await Assert.That(OperationId.TryParse("trailing-", out _)).IsFalse();

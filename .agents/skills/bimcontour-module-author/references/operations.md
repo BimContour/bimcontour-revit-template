@@ -25,8 +25,10 @@ Read [docs/OPERATIONS.md](../../../../docs/OPERATIONS.md) for the full contract.
    behavior (ribbon click, progress repaint, cancel/close, real transaction rollback and MCP call)
    must be recorded separately; builds alone do not prove it.
 
-Reference implementation: `SetTextParameterOperation`, `SetTextParameterCommand`,
-`SetTextParameterWindow` and `src/BimContour.Revit.ParameterChecker.Core/TextParameterEdit.cs`.
+Concrete production operations, their ribbon/window adapters and Core validation live with their
+plugins in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). This
+template keeps the shared contracts, dispatcher, Revit runtime, UI review/progress/history and test
+doubles; it does not bundle a feature plugin as an example.
 
 For reviewable writes (v0.4) additionally implement `IRevitPreviewOperation<TInput,TResult>`
 (capture baseline, describe change set, check freshness), `IRevitPreflightOperation<TInput>` and
@@ -34,6 +36,7 @@ For reviewable writes (v0.4) additionally implement `IRevitPreviewOperation<TInp
 `abort`/`skip`/`review`, change-set counts and redacted history; never borrow, unpin or ungroup in
 an operation. Ribbon commands can set `PreviewBeforeCommit = true` and show `OperationReviewWindow`
 (locate/export/recompute/approve/reject) via `RevitTaskExecutor.Post`; see
-[MODEL-CHANGES.md](../../../../docs/MODEL-CHANGES.md). Live fixtures live in
-`tests/BimContour.Revit.Sample.Tests/Fixtures`; run `tooling/test-revit-live.ps1` only on a
-licensed interactive runner and report skipped live checks separately.
+[MODEL-CHANGES.md](../../../../docs/MODEL-CHANGES.md). Shared fixtures live in
+`tests/BimContour.Revit.Sample.Tests/Fixtures`; the concrete operation suite lives with its plugin.
+Run `tooling/test-revit-live.ps1` only on a licensed interactive runner and report skipped live
+checks separately.

@@ -2,6 +2,12 @@
 
 `v0.3` introduced one business-operation path for the ribbon, automated tests and explicitly exposed MCP tools. `v0.4` builds on it with preview change sets, stale-preview rejection, edit-constraint preflight, a WPF review flow, redacted local history and Revit-hosted test fixtures. See [MODEL-CHANGES.md](MODEL-CHANGES.md) for those additions. A module describes typed input and result, validates the input, performs the work and optionally verifies the committed state. The platform validates, checks permissions and the active document, owns the transaction, cancels at safe boundaries, reports errors and writes audit/history records.
 
+## Progress during synchronous work
+
+The host wraps HotCommand execution, RevitTaskExecutor batches and MCP bridge execution in a delayed progress scope. PluginWindow also monitors construction and synchronous input handling until WPF returns to the dispatcher. Work lasting at least 400 ms gets an animated bar on a separate STA thread. Fast actions finish without opening a window. The fallback has no cancel button and makes no estimate of the remaining work.
+
+For a custom Revit entry point use BusyProgress.Begin(application) in a using scope inside the API callback. For known totals prefer ProgressWindowService with a real processed count and cancellation checks at safe boundaries. Existing progress sessions suppress the fallback. Keep Revit API access on the Revit thread. Async I/O needs its own loading state until the awaited task finishes.
+
 ## Layers
 
 | Component | Responsibility |
@@ -92,7 +98,7 @@ Approval tokens are audit-safe: only a short non-reversible fingerprint is recor
 
 ### MCP surface, schemas and permissions
 
-An exposed operation gets the deterministic tool name `bim_op_<sanitized operation id>`; `parameterchecker.set_text_parameter` becomes `bim_op_parameterchecker_set_text_parameter`. The input schema is built from the input DTO's public writable properties plus only `dryRun` and `approvalToken`; `additionalProperties` is false at every object level the binder understands. Only explicitly exposed operations are listed, so other registered operations stay private. The tool list is read from the live shared registry, so a module or hot build loaded later appears without restarting the MCP bridge; the stdio server's existing catalog fingerprint sends `notifications/tools/list_changed`.
+An exposed operation gets the deterministic tool name `bim_op_<sanitized operation id>`; `my_module.set_text_parameter` becomes `bim_op_my_module_set_text_parameter`. The input schema is built from the input DTO's public writable properties plus only `dryRun` and `approvalToken`; `additionalProperties` is false at every object level the binder understands. Only explicitly exposed operations are listed, so other registered operations stay private. The tool list is read from the live shared registry, so a module or hot build loaded later appears without restarting the MCP bridge; the stdio server's existing catalog fingerprint sends `notifications/tools/list_changed`.
 
 The MCP tool adapter uses the same `OperationDispatcher` as the ribbon and tests; it does not reuse the legacy kernel dispatcher. It converts the shared result to the existing envelope (`ok`, `data`/`error`, `previewKind`, `executed`, `committed`, `rolledBack`, `verify`, approval fields) and writes audit through the existing `AuditLog` (honoring `enabled`, `includeReads`, `logParams`, `dir`).
 
@@ -104,19 +110,16 @@ Permission policy for dynamic tools:
 
 Existing read-only MCP skills, the `McpToolCatalog`, ported kernel tools and the Audit default are unchanged. A module that registers an operation does not reference the MCP module: it references `Operations.Core`, `Platform` and optionally `Ui`. Without MCP the ribbon operation and its tests still work.
 
-## Reference operation
+## Concrete plugin operations
 
-`ParameterChecker` demonstrates the whole path with `parameterchecker.set_text_parameter` (`bim_op_parameterchecker_set_text_parameter`):
-
-- Input: `elementIds`, `parameterName`, `value`; empty `value` clears the parameter.
-- Validation: at least one unique positive id, at most 10,000 elements, non-empty parameter name and a present string value (empty allowed), with bounded lengths.
-- Behaviour: iterates elements in order, reports progress, checks cancellation each iteration and in the read-back. Only writable `String` parameters are changed. Missing elements, missing parameters, non-text parameters, read-only parameters and rejected/failed sets are recorded as `skipped` with a stable reason; equal values are `unchanged`. `Mark` resolves to `ALL_MODEL_MARK`.
-- Input also has `conflictPolicy` (`abort` default, `skip`, `review`) and optional `excludedUniqueIds` for reviewed exclusions.
-- Preflight: checks linked document, pinned/grouped/design-option targets, worksharing checkout status and parameter editability with per-element reason codes. It never borrows, unpins or ungroups.
-- Transaction/preview: one dispatcher transaction; preview captures stable UniqueIds, before/proposed values, normalized change counts and coverage limitations, then rolls it back. Commit with a preview ticket rechecks values/targets/preflight first and rejects stale previews; after commit every changed value is read back.
-- Ribbon: **Set parameter** collects parameter/value/policy, runs a rollback preview with the shared progress window, then opens a modeless review with counts, before/proposed rows, incomplete-coverage warning, Locate, CSV/JSON export, supported exclusions/recompute, Reject and Approve. Closing/rejecting leaves the model unchanged. A stale commit automatically refreshes the preview and requires explicit approval again.
-- MCP: the same operation is exposed explicitly. Under Editing/Power (or after enabling it in Commands with modifying commands allowed) call it with `dryRun: true`, review `changeSet` and `preflight`, then repeat with `approvalToken`. Stale tokens return `stale_preview` and must be previewed again.
-- History: **Operation history** on the Parameters panel shows recent redacted ribbon/MCP runs; raw parameter values and document paths remain out of the default log.
+The template ships the shared typed-operation machinery, not a feature plugin. Concrete write
+operations, their validation rules, ribbon windows and MCP exposure belong with their owning
+plugins in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins).
+Keep model-specific behavior and user-facing workflows in that plugin's Core and module projects;
+use this document for the shared dispatcher contract. A plugin operation still follows the same
+rules: declare its input DTO and validation, implement the optional preview/preflight/exclusion
+capabilities, own no transaction, register explicitly with `ExposeToMcp = true` only when wanted,
+and verify real commit/rollback behavior in its own Revit-hosted tests.
 
 ## Deliberately out of scope
 

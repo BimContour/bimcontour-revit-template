@@ -1,40 +1,36 @@
+using BimContour.Revit.Sample.Tests.Fixtures;
 using Nice3point.TUnit.Revit;
+using Nice3point.TUnit.Revit.Limiters;
 
 namespace BimContour.Revit.Sample.Tests;
 
-/// <summary>
-///     Provides Revit API tests.
-/// </summary>
+/// <summary>Minimal Revit API smoke test built on the reusable live-test fixtures.</summary>
+[ParallelLimiter<RevitParallelLimit>]
 public sealed class SampleTests : RevitApiTest
 {
-    private Document _document = null!;
+    private TemporaryRevitDocument _fixture = null!;
+    private Wall _wall = null!;
 
     [Before(Test)]
     public void SeedModel()
     {
-        _document = Application.NewProjectDocument(UnitSystem.Metric);
-
-        using var transaction = new Transaction(_document, "Seed model");
-        transaction.Start();
-
-        transaction.Commit();
+        _fixture = new TemporaryRevitDocument(Application);
+        var builder = new RevitElementBuilder(_fixture.Document);
+        _fixture.Run("Seed model", _ =>
+        {
+            var level = builder.AddLevel(0, "Fixture level");
+            _wall = builder.AddWall(level, 0, 0, 5, 0, "initial");
+        });
     }
 
     [After(Test)]
-    public void CloseModel()
-    {
-        _document.Close(false);
-    }
+    public void CloseModel() => _fixture?.Dispose();
 
     [Test]
     public async Task RevitTestAsync()
     {
-        // Arrange
-
-        // Act
-        var isValidDocument = _document.IsValidObject;
-
-        // Assert
-        await Assert.That(isValidDocument).IsTrue();
+        await Assert.That(_fixture.Document.IsValidObject).IsTrue();
+        RevitAssertions.ElementExists(_fixture.Document, _wall.Id);
+        RevitAssertions.ParameterEquals(_fixture.Document, _wall.Id, RevitElementBuilder.CommentsParameter, "initial");
     }
 }

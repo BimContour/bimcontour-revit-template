@@ -60,7 +60,10 @@ An operation can implement `IPreflightOperation` / `IRevitPreflightOperation`. T
 | Parameter missing | `parameter_not_found` |
 | Parameter is read-only | `parameter_read_only` |
 | Parameter is not a string parameter | `parameter_not_text` |
-| Parameter is not user-modifiable | `parameter_not_user_modifiable` |
+
+[Parameter.UserModifiable](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-API-MainReference/files/html/99e14a83-f976-2465-6464-ed3f8a159000.htm)
+describes interactive editing. It does not determine API write access. For writable text parameters,
+the rollback preview attempts Parameter.Set and reports rejected or failed writes as skipped.
 
 The operation never calls ownership checkout/borrow, never unpins and never ungroups. The input
 `conflictPolicy` selects behaviour when at least one target is blocked:
@@ -129,8 +132,8 @@ The history file is fail-open: I/O errors never change an operation result.
 
 Retention is **30 days by default**; daily files older than the retention window are deleted on
 append/prune. The history window shows the newest 200 records (the file reader supports up to 2000).
-Corrupt JSONL lines are skipped independently. Users can view records from **Operation history** on
-the Parameters panel; the window contains no raw values.
+Corrupt JSONL lines are skipped independently. Plugins can host the shared operation history view;
+the window contains no raw values.
 
 ## Revit-hosted fixtures and live verification
 

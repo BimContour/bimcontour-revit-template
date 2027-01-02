@@ -18,10 +18,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $year = 2000 + $Revit
-$candidates = @(
+$candidates = @(@(
     "C:\Program Files\Autodesk\Revit $year\Revit.exe",
     "C:\Program Files\Autodesk\Revit $year\Revit$year.exe"
-) | Where-Object { Test-Path -LiteralPath $_ }
+) | Where-Object { Test-Path -LiteralPath $_ })
 
 if ($candidates.Count -eq 0) {
     $message = "SKIPPED live Revit $year checks: Revit $year is not installed on this runner. Core/build results are reported separately."
@@ -32,10 +32,10 @@ if ($candidates.Count -eq 0) {
 
 Write-Host "LIVE layer: Revit $year at $($candidates[0])"
 $testProject = Join-Path $root "tests/BimContour.Revit.Sample.Tests/BimContour.Revit.Sample.Tests.csproj"
-& dotnet test $testProject -c "Debug.R$Revit" --nologo
+& dotnet test $testProject -c "Debug.R$Revit"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "LIVE tests failed for Revit $year (exit $LASTEXITCODE)."
     exit $LASTEXITCODE
 }
 
-Write-Host "LIVE model/operation tests passed for Revit $year. Run docs/V0.4-LIVE-CHECKLIST.md for host, ribbon, WPF and hot-reload UI evidence."
+Write-Host "LIVE template tests passed for Revit $year. Host, ribbon, WPF and hot-reload UI evidence is recorded separately in docs/V1.0.0-FIRST-RUN-VERIFICATION.md."

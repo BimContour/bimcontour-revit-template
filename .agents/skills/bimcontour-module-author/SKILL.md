@@ -10,8 +10,9 @@ description: >
 # BimContour module author
 
 Use the repository as it actually is: inspect the existing contracts and reference modules before
-editing. The platform supports Revit 2022–2027 on Windows and .NET SDK 10. Keep the Sample module
-minimal; use ParameterChecker for a complete feature reference.
+editing. The platform supports Revit 2022–2027 on Windows and .NET SDK 10. Keep Sample as the
+minimal template module. Concrete feature modules and their complete implementations belong to
+their plugins in [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins).
 
 ## Guardrails
 
@@ -23,7 +24,7 @@ minimal; use ParameterChecker for a complete feature reference.
   Toolkit and Extensions for Revit integration. Put NuGet versions only in `Directory.Packages.props`.
 - Keep production modules and production installer automation in
   [bimcontour-revit-plugins](https://github.com/BimContour/bimcontour-revit-plugins). This repository
-  ships Sample, Ribbon Settings, MCP and the ParameterChecker reference module only.
+  ships Sample, Ribbon Settings and MCP only.
 - Do not publish, tag a release, install an add-in into a real Revit profile or write model data
   unless the user explicitly asks for that action. Read the matching reference before doing it.
 - Write repository documentation and commits in English. Keep in-app text and help in the session
@@ -38,8 +39,9 @@ minimal; use ParameterChecker for a complete feature reference.
    before handing work back or preparing a package.
 2. **Inspect the current contract.** Open the interfaces under `src/BimContour.Revit.Abstractions`,
    the host `Application.cs`, the shared Ui types you intend to use and the closest existing module.
-   ParameterChecker demonstrates localization, a pure Core rule engine, DI, settings, selection and
-   an opt-in MCP skill. RibbonSettings demonstrates a singleton modeless window and the shared tab.
+   Sample shows the minimal module/window setup, while RibbonSettings demonstrates a singleton
+   modeless window and the shared tab. For complete feature examples, inspect the owning plugin in
+   the production repository instead of copying a production module into this template.
 3. **Scaffold rather than copy blindly.** From a repository with templates installed:
 
    ```powershell
@@ -113,4 +115,3 @@ from watching. See [references/tests-and-diagnostics.md](references/tests-and-di
 - [MCP skills](references/mcp-skills.md)
 - [Tests, hot reload and diagnostics](references/tests-and-diagnostics.md)
 - [Review, packaging and release preparation](references/review-and-release.md)
-- [ParameterChecker walkthrough](references/parameter-checker-walkthrough.md)

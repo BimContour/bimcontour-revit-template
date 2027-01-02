@@ -41,7 +41,7 @@ public sealed class HotReloadLocatorTests
     public async Task TryGetDevStamp_StampedAssembly_ReturnsNumericSuffix()
     {
         await Assert.That(HotReloadLocator.TryGetDevStamp("BimContour.Revit.Sample.124")).IsEqualTo(124);
-        await Assert.That(HotReloadLocator.TryGetDevStamp("BimContour.Revit.ParameterChecker.Core.7")).IsEqualTo(7);
+        await Assert.That(HotReloadLocator.TryGetDevStamp("BimContour.Revit.Sample.Core.7")).IsEqualTo(7);
     }
 
     [Test]
@@ -245,11 +245,11 @@ public sealed class HotReloadLocatorTests
     public async Task FindLatestModuleAssemblies_ReportsNewestBuildPerModuleAndSkipsSupportAssemblies()
     {
         using var deploy = new TempDeployTree();
-        deploy.CreateBuild("20260101120000000", "BimContour.Revit.ParameterChecker.10", "BimContour.Revit.Sample.10");
+        deploy.CreateBuild("20260101120000000", "BimContour.Revit.WallChecker.10", "BimContour.Revit.Sample.10");
         var newest = deploy.CreateBuild(
             "20260102120000000",
-            "BimContour.Revit.ParameterChecker.11",
-            "BimContour.Revit.ParameterChecker.Core.11",
+            "BimContour.Revit.WallChecker.11",
+            "BimContour.Revit.WallChecker.Core.11",
             "BimContour.Revit.NewModule.11",
             "BimContour.Revit.Ui.11",
             "BimContour.Revit.Ui.Core.11");
@@ -257,13 +257,13 @@ public sealed class HotReloadLocatorTests
         var modules = HotReloadLocator.FindLatestModuleAssemblies(deploy.Root);
 
         await Assert.That(modules.Count).IsEqualTo(3);
-        await Assert.That(modules["BimContour.Revit.ParameterChecker"])
-            .IsEqualTo(Path.Combine(newest, "BimContour.Revit.ParameterChecker.11.dll"));
+        await Assert.That(modules["BimContour.Revit.WallChecker"])
+            .IsEqualTo(Path.Combine(newest, "BimContour.Revit.WallChecker.11.dll"));
         await Assert.That(modules["BimContour.Revit.NewModule"])
             .IsEqualTo(Path.Combine(newest, "BimContour.Revit.NewModule.11.dll"));
         await Assert.That(modules["BimContour.Revit.Sample"])
             .IsEqualTo(Path.Combine(deploy.Root, "20260101120000000", "BimContour.Revit.Sample.10.dll"));
-        await Assert.That(modules.ContainsKey("BimContour.Revit.ParameterChecker.Core")).IsFalse();
+        await Assert.That(modules.ContainsKey("BimContour.Revit.WallChecker.Core")).IsFalse();
         await Assert.That(modules.ContainsKey("BimContour.Revit.Ui")).IsFalse();
     }
 

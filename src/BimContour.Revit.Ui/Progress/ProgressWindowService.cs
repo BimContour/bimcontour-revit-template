@@ -69,7 +69,7 @@ public sealed class ProgressWindowService
         }
 
         // Started outside the lock: the service stays usable (Show/Close) while the thread starts.
-        session.Start();
+        session.Start(explicitProgress: true);
     }
 
     /// <summary>

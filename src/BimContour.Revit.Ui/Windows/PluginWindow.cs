@@ -1,7 +1,10 @@
 using System;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using BimContour.Revit.Ui.Appearance;
+using BimContour.Revit.Ui.Progress;
 using BimContour.Revit.Ui.Services;
 using BimContour.Revit.Ui.Settings;
 using Wpf.Ui.Controls;
@@ -40,6 +43,14 @@ public abstract class PluginWindow : FluentWindow
     /// </summary>
     protected PluginWindow()
     {
+        // Include synchronous layout, filtering and button handlers that do not post a Revit event.
+        TrackUntilRendered();
+        PreviewMouseLeftButtonUp += (_, _) => TrackUntilRendered();
+        PreviewKeyDown += (_, args) =>
+        {
+            if (!args.IsRepeat) TrackUntilRendered();
+        };
+
         Closing += (_, args) =>
         {
             PersistGeometry();
@@ -54,6 +65,17 @@ public abstract class PluginWindow : FluentWindow
         // Windows turns the native corner rounding off for a maximized window, so the frame and the
         // content clip must become square too.
         StateChanged += (_, _) => UpdateFrameShape();
+    }
+
+    private void TrackUntilRendered()
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        var title = string.IsNullOrWhiteSpace(Title) ? "BimContour" : Title;
+        var owner = IsLoaded ? new WindowInteropHelper(this).Owner : IntPtr.Zero;
+        var work = BusyProgress.Begin(owner, title, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru");
+        var pending = Dispatcher.InvokeAsync(work.Dispose, DispatcherPriority.Background);
+        pending.Aborted += (_, _) => work.Dispose();
+        if (pending.Status == DispatcherOperationStatus.Aborted) work.Dispose();
     }
 
     /// <summary>

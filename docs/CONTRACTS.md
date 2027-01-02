@@ -13,7 +13,7 @@ extracted from these shared packages:
 | `BimContour.Revit.Ui.Core` | Stable 1.x | Revit-free progress/UI helpers; safe in tests. |
 | `BimContour.Revit.Platform` | Stable 1.x | Adapts stable contracts to Revit: operation runtime/context, hot-command base, providers, window registry. |
 | `BimContour.Revit.Ui` | Stable 1.x | Shared WPF theme, windows, ribbon, review/history views. |
-| Module projects (`*.Sample`, `*.ParameterChecker`, `*.Mcp`, `RibbonSettings`) | Versioned product modules | Reference implementations; not a substitute for shared contracts. |
+| Module projects (`*.Sample`, `*.Mcp`, `RibbonSettings`) | Versioned template modules | Reference implementations; not a substitute for shared contracts. Production plugins are separate. |
 | Host, dashboard, installer, `tooling/`, SDK MSBuild internals | Internal implementation | May change between minor releases; no source compatibility promise. `BimContour.Revit.Sdk` public MSBuild properties are documented in [SDK.md](SDK.md). |
 
 `*.Core` projects never reference the Revit API. Internal/public modules may call stable platform
@@ -69,7 +69,7 @@ follow the `[Obsolete]` message, compile with warnings visible and rerun module 
    `dotnet build examples/SdkModule/Example.SdkModule.csproj -c Release -p:RevitYear=24` restores only
    from the local feed and compiles a module with a v1.0 manifest, host/Revit range and dependency.
 2. **Module manifest + profile management:** [MODULES.md](MODULES.md). `./bim.ps1 profile -List`
-   shows local profiles; `./bim.ps1 profile -Disable bimcontour.parameterchecker` edits the active
+   shows local profiles; `./bim.ps1 profile -Disable bimcontour.mcp` edits the active
    profile; restart Revit to apply. Disabled modules are never instantiated or called.
 3. **Representative existing consumer upgrade:** `pwsh -File tooling/test-upgrade.ps1` builds a
    0.5.0 SDK project with custom module/settings/manifest, previews 1.0.0, applies managed changes,
