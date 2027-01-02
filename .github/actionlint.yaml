@@ -1,0 +1,4 @@
+# Custom label used by the manual Revit live-test workflow on a self-hosted Windows runner.
+self-hosted-runner:
+  labels:
+    - revit
