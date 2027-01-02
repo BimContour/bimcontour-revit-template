@@ -122,3 +122,7 @@ try {
 finally {
     if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
 }
+
+# The last scenario intentionally invokes the CLI with a non-zero exit code. PowerShell keeps
+# $LASTEXITCODE from that child process, which would otherwise fail a successful fixture run in CI.
+exit 0
