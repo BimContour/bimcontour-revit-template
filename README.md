@@ -69,6 +69,9 @@ Set-Location Northwind
 ./bim.ps1 doctor -Revit 2024
 ./bim.ps1 build -Revit 2024
 ./bim.ps1 test
+./bim.ps1 package [-Project path] [-Version 1.0.0] [-Revit 2024] [-Output dir] [-Json]
+./bim.ps1 upgrade -Version 1.1.0 [-Project path] [-Preview|-Apply] [-Json]
+./bim.ps1 profile [-List] [-Name default|minimal] [-Enable id,id] [-Disable id] [-Json]
 ```
 
 The generated module adds a button to the shared platform tab's Main panel, a modeless WPF window, localized-name help folder and a PowerShell smoke test for the staged Release payload. Additional commands (`bim.ps1 add command`) need their own ribbon registration. The CLI calls the existing scripts and Make targets.
@@ -93,7 +96,11 @@ The host's **Developer dashboard** button opens a modeless diagnostics window th
 
 ### ParameterChecker reference module
 
-**ParameterChecker** is a read-only reference feature on the shared **Parameters** panel. It checks selected elements for missing or empty required parameters and configured placeholder values, presents a localized (English/Russian) filterable results table, selects offending elements back in Revit, persists editable rules and window geometry, and opens localized help. The pure rule engine is `BimContour.Revit.ParameterChecker.Core` with TUnit tests. When MCP is present, the same rules are exposed as the read-only skill `parameter_checker.check` (`skill_parameter_checker_check`); it is disabled until explicitly enabled in **MCP → Skills**. The module has no compile-time reference to MCP and works when the host is built without it. See the [English help](src/BimContour.Revit.ParameterChecker/docs-for-user/en/01.%20Getting%20started.md). Keep Sample as the minimal layout reference; use ParameterChecker as the complete feature reference.
+**ParameterChecker** is the complete reference feature on the shared **Parameters** panel. Its **Parameter checker** button checks selected elements for missing or empty required parameters and configured placeholder values, presents a localized (English/Russian) filterable results table, selects offending elements back in Revit, persists editable rules and window geometry, and opens localized help. The pure rule engine is `BimContour.Revit.ParameterChecker.Core` with TUnit tests. When MCP is present, the same rules are exposed as the read-only skill `parameter_checker.check` (`skill_parameter_checker_check`); it is disabled until explicitly enabled in **MCP → Skills**. **Set parameter** is the reference write operation: it collects typed input and conflict policy, runs a rollback preview, opens the WPF review (counts, before/proposed rows, incomplete-coverage warning, Locate, export, exclusions/recompute, explicit Approve), commits only after review, rejects stale previews and is exposed to MCP only as the strict-preview tool `bim_op_parameterchecker_set_text_parameter`. **Operation history** shows the redacted local log of ribbon/MCP runs. The module has no compile-time reference to MCP and its buttons work when the host is built without it. See [Typed operations](docs/OPERATIONS.md), [Model changes](docs/MODEL-CHANGES.md) and the [English help](src/BimContour.Revit.ParameterChecker/docs-for-user/en/01.%20Getting%20started.md). Keep Sample as the minimal layout reference; use ParameterChecker as the complete feature reference.
+
+### Shared operations
+
+New model-changing business logic is implemented once as a typed operation (`BimContour.Revit.Operations.Core` and the Revit adapter in `Platform`) and dispatched through the shared policy from a hot-reload-compatible ribbon command, tests and an explicitly opted-in MCP tool. The dispatcher owns validation, document and permission checks, edit-constraint preflight, one transaction per write, rollback previews with normalized change sets, stale-preview rejection, cancellation at safe boundaries, read-back verification, audit and redacted local history. MCP write operations always require a real rollback preview (`dryRun: true`) followed by a single-use, input- and document-bound approval token; the default Audit profile stays read-only. ParameterChecker demonstrates the full path, including the WPF review. See [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/MODEL-CHANGES.md](docs/MODEL-CHANGES.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Repository coding-agent skill
 
@@ -128,6 +135,8 @@ The server selects a single live bridge automatically only at startup. If that b
 
 ### Preview and confirmation
 
+Typed operation tools (`bim_op_*`) always use strict approval for model writes, regardless of the legacy `mutationMode` setting described below. Their `dryRun` rolls back one dispatcher-owned transaction and returns `previewKind: "rollback"`, `data.approvalToken` and `data.approvalExpiresAt`; repeat the same input on the same active document with `approvalToken` to commit. A missing token is `approval_required`; expired, reused, changed-input or wrong-document tokens are `approval_mismatch`; a token on a read-only or preview request is `approval_unsupported`. Existing ported `revit_*` tools and read-only skills retain their behavior.
+
 Ported `revit_*` tools perform a real transaction preview. Pass `dryRun: true` or call `preview_command`/`invoke_command` with `dryRun`; a preview executes inside a transaction and rolls it back. Responses distinguish:
 
 - `previewKind`: `rollback` for a real rolled-back preview, `description` for legacy command estimates that were not executed, `skipped` for a UI action not run, or `none` for a normal call.
@@ -154,7 +163,7 @@ make lint-xaml
 make lint-cjk
 ```
 
-The Core suite includes the ParameterChecker rule engine (missing/empty required parameters, placeholders in any parameter, trimming/case normalization, duplicate handling, aggregation and invalid input) and hot-reload locator helpers for stamps/latest builds. It also includes a fake TCP bridge driving the stdio server through its streams: protocol negotiation, notification silence, session/document binding, schema/permission/capability tool refresh, plus ElementId parsing and settings safety. The Revit tests host the sample and MCP assemblies and exercise actual `Transaction`/`SubTransaction` behavior and deletion results. Tests require the matching installed Revit version; consult [docs/V0.2-VERIFICATION.md](docs/V0.2-VERIFICATION.md) for versions exercised during v0.2 and what was not run.
+The Core suite includes the typed-operation registry, schema/binder, dispatcher, rollback/cancellation, read-back and strict MCP approval policy; v0.4 preview diffs, stale-preview rejection, preflight abort/skip/review policies, exclusions, change-set export, redacted history/retention and unknown-outcome handling; the ParameterChecker rule engine and text-edit validation; progress cancellation/repeated-run state; and hot-reload locator helpers. It also includes a fake TCP bridge driving the stdio server through its streams plus ElementId parsing and settings safety. The Revit-hosted tests under `tests/BimContour.Revit.Sample.Tests` now include temporary-document/element-builder/assertion fixtures and live operation tests for diffs, preflight, rollback and two-document MCP approval. They require a licensed running Revit (`tooling/test-revit-live.ps1 -Revit <year>` on a self-hosted runner); consult [docs/V0.2-VERIFICATION.md](docs/V0.2-VERIFICATION.md), [docs/V0.3-VERIFICATION.md](docs/V0.3-VERIFICATION.md) and [docs/V0.4-VERIFICATION.md](docs/V0.4-VERIFICATION.md) for checks actually run and what was not run.
 
 Release builds are compiled for all supported years with:
 
@@ -163,5 +172,9 @@ foreach ($v in 22..27) { dotnet build BimContour.Revit.slnx -c Release.R$v -p:Pu
 ```
 
 The [release workflow](.github/workflows/release.yml) runs on `v*` tags or by manual `workflow_dispatch` with a `version` input. It builds and seals the add-in for each year, publishes the MCP stdio server, compiles the Inno Setup installer from [installer/BimContour.Revit.Template.Setup.iss](installer/BimContour.Revit.Template.Setup.iss), and attaches the executable to the GitHub Release. For a manual release the tag is created only after every artifact has been produced. Optional Authenticode signing uses the `CODE_SIGNING_PFX_BASE64` and `CODE_SIGNING_PFX_PASSWORD` repository secrets and is skipped when they are absent.
+
+## SDK packages and analyzers
+
+For versioned consumers the repository also produces a local/private NuGet feed: `make package-sdk` runs [pack-sdk.ps1](tooling/package/pack-sdk.ps1) and writes SDK, analyzer, template and `-rNN` shared-library packages to `artifacts/packages`. A minimal module project uses `<Project Sdk="BimContour.Revit.Sdk/1.0.0">` and selects the Revit target with `<RevitYear>24</RevitYear>` or `-p:RevitYear=24`; the SDK brings compatible packages, analyzers, Revit/Nice3point references, WPF, ILRepack sealing and deployment targets. `make test-sdk` packs the feed and builds a clean external consumer for Revit 22–27. See [docs/SDK.md](docs/SDK.md) for the package/version scheme and source/submodule preservation, and [docs/ANALYZERS.md](docs/ANALYZERS.md) for diagnostics BIMC001–BIMC010, the transaction code fix, examples and heuristic limits. `bim package` and `bim upgrade` make module packaging and version upgrades reviewable; `make test-upgrade` covers preview, apply, conflicts and idempotency. External nuget.org publication is a separate manual workflow with dry-run preflight and a scoped `NUGET_API_KEY` secret; see [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component boundaries and command execution, and [docs/FIRST-RUN.md](docs/FIRST-RUN.md) for the developer workflow and live verification guidance.

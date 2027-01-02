@@ -43,14 +43,20 @@ positive ids, ranges and missing values in the skill and throw a clear localized
 - Read-only skills still execute inside Revit. Do not start transactions or touch `Document` in a
   property getter or constructor. Keep work bounded and cancellation-friendly where possible.
 
-## Model writes
+## Model writes and typed operations
 
-Do not add a writing skill casually. Model writes are explicit, must declare `IsReadOnly = false`,
-and go through the MCP permission and transaction policy. Under `mutationMode: "preview_required"`
-only the kernel commands that can produce and consume a single-use approval token may write; a
-legacy/direct skill write is refused. The shared typed-operation dispatcher with preview/cancellation
-is v0.3 work. Until then, an example skill should be read-only and clearly state that it never
-modifies the model.
+Do not add a writing skill casually. The existing skill contract remains read-only-oriented;
+under `mutationMode: "preview_required"` a legacy/direct skill write is refused because it cannot
+produce and consume a rollback approval. New model writes should be typed operations instead:
+implement `IRevitOperation<TInput,TResult>` in the module and register it with
+`OperationRegistrationOptions { ExposeToMcp = true }`. The operation gets a derived JSON Schema,
+dynamic `bim_op_*` MCP tool, strict rollback preview and single-use approval, audit and optional
+read-back from the shared dispatcher. It must not reference `BimContour.Revit.Mcp`; see
+[operations.md](operations.md) and `parameterchecker.set_text_parameter`.
+
+Skills registered through `IBimContourSkill`, `IBimContourSkillWithArguments` and
+`BimContourSkillRegistry` keep their ids, argument normalization and per-skill permissions. The
+Audit profile still exposes only read-only tools; operation exposure never widens it to writes.
 
 ## ParameterChecker example
 

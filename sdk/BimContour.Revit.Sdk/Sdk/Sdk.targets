@@ -1,0 +1,20 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+    <Import Project="Sdk.targets" Sdk="Nice3point.Revit.Sdk" Version="6.3.1"/>
+
+    <!-- BIMC010 build check covering the file-level rule Roslyn cannot see. -->
+    <Target Name="BimContourCheckManifests" BeforeTargets="CoreCompile" Condition="'$(BimContourModule)' == 'true' AND '$(BimContourSkipChecks)' != 'true'">
+        <ItemGroup>
+            <_BimContourUnexpectedManifests Include="$(MSBuildProjectDirectory)\*.addin"/>
+        </ItemGroup>
+        <Error Condition="'@(_BimContourUnexpectedManifests)' != ''"
+               Code="BIMC010"
+               Text="Module project '$(MSBuildProjectName)' contains @(_BimContourUnexpectedManifests->'%(Filename)%(Extension)', ', '). Only the host owns a manifest; set BimContourModule=false for the single host project."/>
+    </Target>
+
+    <Target Name="BimContourInfo" BeforeTargets="Build">
+        <Message Importance="high"
+                 Text="BimContour SDK $(BimContourVersion): Revit $(RevitVersion) (R$(RevitYear)), packages $(BimContourPackageVersion), module=$(BimContourModule)."/>
+    </Target>
+
+</Project>

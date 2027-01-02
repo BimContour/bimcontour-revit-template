@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <SuppressDependenciesWhenPacking>false</SuppressDependenciesWhenPacking>
+        <IsPackable>true</IsPackable>
+        <PackageId>BimContour.Revit.Sdk</PackageId>
+        <Version Condition="'$(Version)' == '' or '$(Version)' == '0.0.0'">1.0.0</Version>
+        <Authors>BimContour</Authors>
+        <Description>MSBuild SDK for BimContour Revit modules: Revit target selection, platform package references, analyzers and validation targets.</Description>
+        <PackageTags>revit;msbuild;sdk;bimcontour</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/BimContour/bimcontour-revit-template</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/BimContour/bimcontour-revit-template.git</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <Copyright>Copyright (c) 2026 BimContour</Copyright>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageType>MSBuildSdk</PackageType>
+        <DevelopmentDependency>true</DevelopmentDependency>
+        <NoWarn>$(NoWarn);NU5128</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Nice3point.Revit.Sdk"/>
+        <None Include="Sdk\**" Pack="true" PackagePath="Sdk\"/>
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md"/>
+        <None Include="..\..\src\BimContour.Revit.Analyzers\bin\Release\netstandard2.0\BimContour.Revit.Analyzers.dll"
+              Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"
+              Condition="Exists('..\..\src\BimContour.Revit.Analyzers\bin\Release\netstandard2.0\BimContour.Revit.Analyzers.dll')"/>
+    </ItemGroup>
+
+</Project>

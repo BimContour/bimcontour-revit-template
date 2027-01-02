@@ -11,6 +11,7 @@ using Nice3point.Revit.Toolkit;
 using Nice3point.Revit.Toolkit.External;
 using BimContour.Revit.Abstractions;
 using BimContour.Revit.HotReload.Core;
+using BimContour.Revit.HotReload.Core.Modules;
 using BimContour.Revit.Host.Diagnostics;
 using BimContour.Revit.Host.Documents;
 using BimContour.Revit.Host.Ribbon;
@@ -18,6 +19,7 @@ using BimContour.Revit.Ui.Localization;
 using BimContour.Revit.Ui.Ribbon;
 using BimContour.Revit.Ui.HotReload;
 using BimContour.Revit.Ui.Services;
+using BimContour.Revit.Ui.Settings;
 using BimContour.Revit.Ui.Windows;
 
 namespace BimContour.Revit.Host;
@@ -34,6 +36,8 @@ public class Application : ExternalApplication
     private const int MaxFirstIdlingAttempts = 3;
 
     private readonly List<IBimContourPlugin> _plugins = new();
+    private readonly List<IBimContourPlugin> _startedPlugins = new();
+    private readonly Dictionary<IBimContourPlugin, ModuleManifest> _moduleManifests = new();
 
     private LastDocumentCloseHook? _lastDocumentHook;
     private int _firstIdlingAttempts;
@@ -127,16 +131,31 @@ public class Application : ExternalApplication
         }
         HostDiagnostics.MarkRibbonReady();
 
-        // A failing module must not take down the host and the healthy modules: guard each
-        // plugin's startup separately and surface the failure in the same report as load errors.
+        // A failing module must not take down the host and the healthy modules, and a dependent
+        // must not start when its dependency failed. Guard each startup separately.
+        var startedModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var failedModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var plugin in _plugins)
         {
+            _moduleManifests.TryGetValue(plugin, out var manifest);
+            if (manifest is not null && manifest.Dependencies.Any(dep => failedModules.Contains(dep.Id)))
+            {
+                var blocked = $"зависимость '{string.Join(", ", manifest.Dependencies.Where(dep => failedModules.Contains(dep.Id)).Select(dep => dep.Id))}' не запустилась";
+                HostDiagnostics.AddFailure(plugin.Name, "startup", blocked, plugin.GetType().Assembly.Location);
+                HostDiagnostics.SetStartupFailure(plugin, blocked);
+                errors.Add($"{plugin.Name}: {blocked}");
+                HostLog.Write($"BimContour.Revit.Host: {manifest.Id}: пропущен — {blocked}.");
+                continue;
+            }
+            _startedPlugins.Add(plugin);
             try
             {
                 plugin.OnStartup(Application);
+                if (manifest is not null) startedModules.Add(manifest.Id);
             }
             catch (Exception exception)
             {
+                if (manifest is not null) failedModules.Add(manifest.Id);
                 HostDiagnostics.AddFailure(plugin.Name, "startup", exception.Message, plugin.GetType().Assembly.Location);
                 HostDiagnostics.SetStartupFailure(plugin, exception.Message);
                 HostLog.Write($"BimContour.Revit.Host: {plugin.Name}: {exception}");
@@ -211,7 +230,7 @@ public class Application : ExternalApplication
         }
 
         // A failing module must not break the shutdown of the healthy ones.
-        foreach (var plugin in _plugins)
+        foreach (var plugin in _startedPlugins)
         {
             try
             {
@@ -278,7 +297,7 @@ public class Application : ExternalApplication
 
         // A failing module must not break the delivery to the healthy ones.
         var delivered = 0;
-        foreach (var plugin in _plugins)
+        foreach (var plugin in _startedPlugins)
         {
             if (plugin is not IBimContourUiPlugin uiPlugin) continue;
 
@@ -325,6 +344,7 @@ public class Application : ExternalApplication
         };
 #endif
 
+        var discovered = new List<DiscoveredPlugin>();
         foreach (var file in Directory.EnumerateFiles(directory, "BimContour.Revit.*.dll")
                      .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
@@ -349,29 +369,120 @@ public class Application : ExternalApplication
                 continue;
             }
 
-            var loaded = 0;
+            var manifest = ReadManifest(assembly, file);
             foreach (var type in GetPluginTypes(assembly, errors))
+                discovered.Add(new DiscoveredPlugin(assembly, type, manifest, file));
+        }
+
+        var settingsStore = new JsonSettingsStore<ModuleProfileSettings>("Host", "module-profiles.json", ModuleProfileSettings.Normalize);
+        var profile = settingsStore.Load();
+        HostLog.Write($"BimContour.Revit.Host: module profile '{profile.ActiveProfile}' (module-profiles.json). Profile changes apply after Revit restarts.");
+        var hostVersion = typeof(Application).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        var revitVersion = Application.ControlledApplication.VersionNumber ?? string.Empty;
+        var plan = ModuleResolver.Resolve(discovered.Select(item => item.Manifest), hostVersion, revitVersion, id => profile.IsEnabled(id));
+        foreach (var disabled in plan.Disabled)
+            HostLog.Write($"BimContour.Revit.Host: module {disabled.Id} is disabled by profile '{profile.ActiveProfile}'.");
+        foreach (var issue in plan.Issues)
+        {
+            HostDiagnostics.AddFailure(issue.ModuleId, "manifest", issue.Message);
+            HostLog.Write($"BimContour.Revit.Host: [{issue.Code}] {issue.Message}");
+            errors.Add($"{issue.ModuleId}: {issue.Message}");
+        }
+        HostLog.Write(plan.LoadOrder.Count == 0
+            ? "BimContour.Revit.Host: load order: no admitted modules."
+            : "BimContour.Revit.Host: load order: " + string.Join(" -> ", plan.LoadOrder.Select(item => $"{item.Id} {item.Version}")));
+
+        // Instantiate only modules admitted by the resolver. A failed activation blocks dependents;
+        // disabled or rejected modules are never instantiated and get no startup callback.
+        var activationFailures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var manifest in plan.LoadOrder)
+        {
+            var failedDependency = manifest.Dependencies.FirstOrDefault(dep => activationFailures.Contains(dep.Id));
+            if (failedDependency is not null)
+            {
+                var reason = $"Module '{manifest.Id}' is not activated because dependency '{failedDependency.Id}' failed to activate.";
+                HostDiagnostics.AddFailure(manifest.Id, "create", reason);
+                HostLog.Write($"BimContour.Revit.Host: {reason}");
+                activationFailures.Add(manifest.Id);
+                errors.Add($"{manifest.Id}: {reason}");
+                continue;
+            }
+            var loaded = 0;
+            var failed = false;
+            foreach (var candidate in discovered.Where(item => ReferenceEquals(item.Manifest, manifest)))
             {
                 try
                 {
-                    if (Activator.CreateInstance(type) is IBimContourPlugin plugin)
+                    if (Activator.CreateInstance(candidate.Type) is IBimContourPlugin plugin)
                     {
                         _plugins.Add(plugin);
+                        _moduleManifests[plugin] = manifest;
                         HostDiagnostics.AddLoadedPlugin(plugin);
                         loaded++;
                     }
                 }
                 catch (Exception exception)
                 {
-                    HostDiagnostics.AddFailure(assemblyName, "create", exception.Message, file);
-                    errors.Add($"{assemblyName}: не удалось создать {type.FullName}: {exception.Message}");
+                    failed = true;
+                    HostDiagnostics.AddFailure(manifest.Id, "create", exception.Message, candidate.File);
+                    errors.Add($"{candidate.Assembly.GetName().Name}: cannot create {candidate.Type.FullName}: {exception.Message}");
                 }
             }
-
-            HostLog.Write($"BimContour.Revit.Host: загружено модулей из {assemblyName}: {loaded}.");
+            if (failed) activationFailures.Add(manifest.Id);
+            HostLog.Write($"BimContour.Revit.Host: admitted module {manifest.Id} {manifest.Version}: {loaded} plugin(s).");
         }
 
         return errors;
+    }
+
+    private static ModuleManifest ReadManifest(Assembly assembly, string path)
+    {
+        var attribute = assembly.GetCustomAttribute<BimContourModuleAttribute>();
+        if (attribute is null)
+        {
+            var name = assembly.GetName().Name ?? Path.GetFileNameWithoutExtension(path);
+            return new ModuleManifest
+            {
+                Id = HotReloadLocator.TryGetModuleName(name) ?? name,
+                Version = assembly.GetName().Version?.ToString(3) ?? "0.0.0",
+                SupportedHostVersions = "*",
+                SupportedRevitVersions = "*",
+                AssemblyPath = path,
+                AssemblyName = name,
+                IsLegacy = true
+            };
+        }
+        var manifest = new ModuleManifest
+        {
+            Id = attribute.Id,
+            Version = attribute.Version,
+            DisplayName = attribute.DisplayName,
+            SupportedHostVersions = attribute.SupportedHostVersions,
+            SupportedRevitVersions = attribute.SupportedRevitVersions,
+            AssemblyPath = path,
+            AssemblyName = assembly.GetName().Name
+        };
+        manifest.Capabilities.AddRange(attribute.Capabilities.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(item => item.Trim()).Where(item => item.Length > 0));
+        manifest.Dependencies.AddRange(assembly.GetCustomAttributes<BimContourModuleDependencyAttribute>()
+            .Select(item => new ModuleDependency(item.Id, item.VersionRange)));
+        return manifest;
+    }
+
+    private sealed class DiscoveredPlugin
+    {
+        public DiscoveredPlugin(Assembly assembly, Type type, ModuleManifest manifest, string file)
+        {
+            Assembly = assembly;
+            Type = type;
+            Manifest = manifest;
+            File = file;
+        }
+
+        public Assembly Assembly { get; }
+        public Type Type { get; }
+        public ModuleManifest Manifest { get; }
+        public string File { get; }
     }
 
     private static void Report(IReadOnlyList<string> errors)
@@ -409,6 +520,7 @@ public class Application : ExternalApplication
 
         return assemblyName is "BimContour.Revit.Host" or "BimContour.Revit.Abstractions"
             or "BimContour.Revit.Platform" or "BimContour.Revit.HotReload.Core"
+            or "BimContour.Revit.Operations.Core"
             or "BimContour.Revit.Ui" or "BimContour.Revit.Ui.Core"
             || assemblyName.EndsWith(".Core", StringComparison.OrdinalIgnoreCase)
             || assemblyName.Contains(".Core.", StringComparison.OrdinalIgnoreCase);

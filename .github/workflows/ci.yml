@@ -64,6 +64,20 @@ jobs:
         shell: pwsh
         run: make test
 
+      - name: CLI upgrade fixtures
+        shell: pwsh
+        run: ./tooling/test-upgrade.ps1
+
+      - name: Public API compatibility baseline
+        shell: pwsh
+        run: make test-api
+
+      - name: SDK packages and clean external consumer (Revit 22-27)
+        shell: pwsh
+        run: |
+          ./tooling/package/pack-sdk.ps1 -OutputDirectory artifacts/packages
+          ./tooling/package/test-consumer.ps1 -FeedDirectory artifacts/packages
+
       # Абсолютная pack-URI на сборку модуля ломается в Debug/hot reload (сборка штампуется
       # как BimContour.Revit.<Module>.<DevStamp>): XamlParseException → FileNotFoundException в Revit.
       - name: XAML pack-URI gate

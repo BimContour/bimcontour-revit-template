@@ -1,0 +1,19 @@
+<Project Sdk="Nice3point.Revit.Sdk">
+
+    <PropertyGroup>
+        <Configurations>Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27</Configurations>
+        <Configurations>$(Configurations);Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27</Configurations>
+        <RootNamespace>BimContour.Revit.Sample.Tests.Fixtures</RootNamespace>
+        <PublishAddin>false</PublishAddin>
+        <IsRepackable>false</IsRepackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPI" VersionOverride="$(RevitVersion).*"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\tests\BimContour.Revit.Sample.Tests\Fixtures\*.cs" Link="Fixtures\%(Filename)%(Extension)"/>
+    </ItemGroup>
+
+</Project>

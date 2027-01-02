@@ -2,7 +2,7 @@
 name: bimcontour-module-author
 description: >
   Develop, test, diagnose and prepare BimContour Revit Template changes for review. Covers module
-  layout, ribbon commands, WPF windows, read-only MCP skills, Core tests, live hot reload diagnosis
+  layout, ribbon commands, WPF windows, typed operations, read-only MCP skills, Core tests, live hot reload diagnosis
   and release preparation. Use when adding or changing a module, ribbon entry point, window, skill
   or developer tool in this repository or a generated BimContour-style project.
 ---
@@ -53,7 +53,8 @@ minimal; use ParameterChecker for a complete feature reference.
    script adds. Keep new permanent projects in source control.
 4. **Separate decisions from Revit.** Put rules, formatting and data transforms in a `*.Core`
    project with no Revit references. Write TUnit tests there first. Keep the Revit module as an
-   adapter: read API objects, call Core, update the UI or return data. Keep skills read-only in v0.2.
+   adapter: read API objects, call Core, update the UI or return data. Existing skills stay read-only;
+   new writes use the shared typed-operation dispatcher and are registered explicitly.
 5. **Build and verify.** Run `make build REVIT=24` for compilation. Run `make test` for Core tests,
    `make lint-xaml`, `make lint-cjk` and `make format-check` before publishing changes. Use the
    original checkout's `pwsh -File ./tooling/test-template.ps1 -Revit 24` when template generation or
@@ -97,7 +98,9 @@ from watching. See [references/tests-and-diagnostics.md](references/tests-and-di
   behavior is verified live when Revit is available.
 - An MCP skill is discovered without an explicit registration, has a parameterless side-effect-free
   constructor, returns serializable data and is read-only unless the user explicitly requested and
-  designed a write path. The module still works when MCP is excluded from the host build.
+  designed a typed write operation. New model writes implement `IRevitOperation` and register in
+  `OperationHub.Registry`; read [references/operations.md](references/operations.md) first. The
+  module still works when MCP is excluded from the host build.
 - `git diff` contains no build output, generated caches, secrets, personal paths or unrelated edits.
   README, localized help, architecture notes, release notes and the installer description agree
   with the behavior.
@@ -105,6 +108,8 @@ from watching. See [references/tests-and-diagnostics.md](references/tests-and-di
 ## References
 
 - [Module, command, window, settings and help](references/module-window-command.md)
+- [Typed operations, progress, cancellation and strict MCP approval](references/operations.md)
+- [SDK packages, analyzers, CLI package/upgrade and heuristic limits](../../../docs/SDK.md)
 - [MCP skills](references/mcp-skills.md)
 - [Tests, hot reload and diagnostics](references/tests-and-diagnostics.md)
 - [Review, packaging and release preparation](references/review-and-release.md)

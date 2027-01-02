@@ -52,6 +52,7 @@ public sealed partial class ProgressWindow
 
         Title = session.Title;
         TitleText.Text = session.Title;
+        CancelButton.Content = session.CancelText;
 
         Closed += OnClosed;
         Loaded += OnLoaded;
@@ -103,7 +104,13 @@ public sealed partial class ProgressWindow
     private void OnClosed(object? sender, EventArgs e)
     {
         _timer.Stop();
-        _session.Close();
+        _session.NotifyWindowClosed();
+    }
+
+    private void OnCancelClicked(object sender, RoutedEventArgs e)
+    {
+        _session.RequestCancel();
+        CancelButton.IsEnabled = false;
     }
 
     private void OnTick(object? sender, EventArgs e)

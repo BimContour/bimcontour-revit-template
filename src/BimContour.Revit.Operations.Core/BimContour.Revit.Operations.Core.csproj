@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <RootNamespace>BimContour.Revit.Operations.Core</RootNamespace>
+
+        <!-- Shared platform contract: the registry and its dispatcher must have one identity in the
+             host, every module, the ribbon adapter and the optional MCP bridge. Never stamp or seal
+             this assembly; Directory.Build.props keeps it stable and the host copies it loose. -->
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Input schemas, strict JSON binding and canonical audit payloads. The host already carries
+             this System.Text.Json closure for Ui.Core; System.* stays loose under sealing. -->
+        <PackageReference Include="System.Text.Json"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="BimContour.Revit.Operations.Core.Tests"/>
+    </ItemGroup>
+
+</Project>

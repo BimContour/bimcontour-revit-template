@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Packs the existing source-based dotnet new platform/module/command templates. -->
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <IsPackable>true</IsPackable>
+        <PackageId>BimContour.Revit.Templates</PackageId>
+        <Version Condition="'$(Version)' == '' or '$(Version)' == '0.0.0'">1.0.0</Version>
+        <Authors>BimContour</Authors>
+        <Description>Source-based dotnet new templates for BimContour Revit platform, modules and commands.</Description>
+        <PackageTags>revit;dotnet-new;templates;bimcontour</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/BimContour/bimcontour-revit-template</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/BimContour/bimcontour-revit-template.git</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <Copyright>Copyright (c) 2026 BimContour</Copyright>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageType>Template</PackageType>
+        <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+        <NoWarn>$(NoWarn);NU5128;NU5100;NU5110;NU5111;NU5119;CS2008</NoWarn>
+        <NoDefaultExcludes>true</NoDefaultExcludes>
+        <RepoRoot>$(MSBuildThisFileDirectory)..\..\</RepoRoot>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Content Include="$(RepoRoot).template.config\**\*" Pack="true" PackagePath="content/.template.config/%(RecursiveDir)%(Filename)%(Extension)" />
+        <None Include="$(RepoRoot)README.md" Pack="true" PackagePath="\" Link="README.md"/>
+        <Content Include="$(RepoRoot)src\**\*" Exclude="$(RepoRoot)src\**\bin\**;$(RepoRoot)src\**\obj\**" Pack="true" PackagePath="content/src/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)sdk\**\*" Exclude="$(RepoRoot)sdk\**\bin\**;$(RepoRoot)sdk\**\obj\**" Pack="true" PackagePath="content/sdk/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)tests\**\*" Exclude="$(RepoRoot)tests\**\bin\**;$(RepoRoot)tests\**\obj\**;$(RepoRoot)tests\**\TestResults\**" Pack="true" PackagePath="content/tests/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)docs\**\*" Pack="true" PackagePath="content/docs/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)tooling\**\*" Exclude="$(RepoRoot)tooling\templates\**;$(RepoRoot)tooling\test-template.ps1;$(RepoRoot)tooling\**\bin\**;$(RepoRoot)tooling\**\obj\**" Pack="true" PackagePath="content/tooling/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)tooling\templates\module\**\*" Pack="true" PackagePath="content/module/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)tooling\templates\command\**\*" Pack="true" PackagePath="content/command/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)installer\**\*" Exclude="$(RepoRoot)installer\dist\**;$(RepoRoot)installer\release\**" Pack="true" PackagePath="content/installer/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot).agents\**\*" Pack="true" PackagePath="content/.agents/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot).dsh\**\*" Pack="true" PackagePath="content/.dsh/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot).github\**\*" Pack="true" PackagePath="content/.github/%(RecursiveDir)%(Filename)%(Extension)" />
+        <Content Include="$(RepoRoot)*.props;$(RepoRoot)*.json;$(RepoRoot)*.slnx;$(RepoRoot)*.md;$(RepoRoot)Makefile;$(RepoRoot)bim.ps1;$(RepoRoot)LICENSE;$(RepoRoot).gitignore;$(RepoRoot).editorconfig" Pack="true" PackagePath="content/%(Filename)%(Extension)" />
+    </ItemGroup>
+
+</Project>

@@ -10,6 +10,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\BimContour.Revit.Mcp\BimContour.Revit.Mcp.csproj"/>
+        <ProjectReference Include="..\..\src\BimContour.Revit.ParameterChecker\BimContour.Revit.ParameterChecker.csproj"/>
         <PackageReference Include="Nice3point.Revit.Api.RevitAPI" VersionOverride="$(RevitVersion).*"/>
         <PackageReference Include="Nice3point.TUnit.Revit" VersionOverride="$(RevitVersion).*"/>
         <PackageReference Include="TUnit"/>

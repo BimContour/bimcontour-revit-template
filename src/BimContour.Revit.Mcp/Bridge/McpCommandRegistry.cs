@@ -16,20 +16,24 @@ public sealed class McpCommandRegistry
 {
     private readonly Dictionary<string, IRevitMcpCommand> _commands;
     private readonly McpSkillCommands? _skills;
+    private readonly OperationMcpCommands? _operations;
 
     /// <summary>Creates the registry from the given commands; a duplicate name is a startup error.</summary>
     /// <param name="commands">The bridge commands, one per MCP tool.</param>
     /// <param name="isRussian">Whether Revit runs with the Russian interface.</param>
     /// <param name="skills">The plugin skills exposed as extra tools, when any module registers them.</param>
+    /// <param name="operations">The dynamically exposed typed operations, when the platform registry has any.</param>
     public McpCommandRegistry(
         IEnumerable<IRevitMcpCommand> commands,
         bool isRussian,
-        McpSkillCommands? skills = null)
+        McpSkillCommands? skills = null,
+        OperationMcpCommands? operations = null)
     {
         if (commands is null) throw new ArgumentNullException(nameof(commands));
 
         IsRussian = isRussian;
         _skills = skills;
+        _operations = operations;
         _commands = new Dictionary<string, IRevitMcpCommand>(StringComparer.OrdinalIgnoreCase);
         foreach (var command in commands)
         {
@@ -63,6 +67,7 @@ public sealed class McpCommandRegistry
 
         if (_commands.TryGetValue(commandName!, out command)) return true;
         if (_skills is not null && _skills.TryGet(commandName, out command)) return true;
+        if (_operations is not null && _operations.TryGet(commandName, out command)) return true;
 
         command = null;
         return false;
@@ -78,6 +83,7 @@ public sealed class McpCommandRegistry
     {
         if (McpToolCatalog.TryGet(commandName, out definition)) return true;
         if (_skills is not null && _skills.TryGetDefinition(commandName, out definition)) return true;
+        if (_operations is not null && _operations.TryGetDefinition(commandName, out definition)) return true;
 
         definition = null;
         return false;
@@ -99,7 +105,15 @@ public sealed class McpCommandRegistry
             .ToList();
 
         if (includeSkills && _skills is not null) descriptors.AddRange(_skills.Descriptors());
+        if (_operations is not null) descriptors.AddRange(_operations.Descriptors());
 
         return descriptors;
+    }
+
+    /// <summary>Resolves a dynamic operation tool name to its canonical bridge name.</summary>
+    public bool TryResolveOperationToolName(string? toolName, out string? canonicalName)
+    {
+        canonicalName = null;
+        return _operations is not null && _operations.TryResolve(toolName, out canonicalName);
     }
 }

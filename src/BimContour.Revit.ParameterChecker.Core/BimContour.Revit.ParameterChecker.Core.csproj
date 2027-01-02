@@ -7,4 +7,9 @@
         <RootNamespace>BimContour.Revit.ParameterChecker.Core</RootNamespace>
     </PropertyGroup>
 
+    <ItemGroup>
+        <!-- Typed operation metadata/validation contracts; the Revit adapter lives in the module. -->
+        <ProjectReference Include="..\BimContour.Revit.Operations.Core\BimContour.Revit.Operations.Core.csproj"/>
+    </ItemGroup>
+
 </Project>

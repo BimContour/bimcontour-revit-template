@@ -49,7 +49,7 @@ fixtures use temporary directories and must not touch active `%APPDATA%\Autodesk
   last successful deployment remains registered. It ignores `bin`, `obj`, `.git`, `.vs`,
   `TestResults` and junctions. Run tests separately.
 - Debug module/Core/Ui assemblies get `AssemblyName` and `AssemblyVersion` suffixes from `DevStamp`.
-  Host, Abstractions, Platform, HotReload.Core and tests stay stable. Release is never stamped.
+  Host, Abstractions, Platform, HotReload.Core, Operations.Core and tests stay stable. Release is never stamped.
 - A ribbon click uses `HotReloadRuntime.TryRunNewest`: it finds the newest stamped build of that
   module, starts its plugin on first load and runs its `HotCommand`. Reopen the command from the
   ribbon. A new module in a newer versioned deploy is loaded on Idling; existing ribbon registrations
@@ -58,6 +58,14 @@ fixtures use temporary directories and must not touch active `%APPDATA%\Autodesk
   ribbon registration. A failed source build or hot load leaves the previously running module in
   place. `watch.ps1` flags the path categories it can recognize, but reviewers must still judge
   semantic changes to shared stable contracts.
+
+Typed operations have their own Revit-free Core suite: duplicate ids and owner generations,
+invalid arguments and schema binding, read-only/write/rollback/commit/read-back, cancellation before
+execution and at the commit boundary, MCP strict approval (missing, wrong document, changed input,
+expired, reused, unsupported), audit and catalog exposure. The operation registry stores a lease
+per owner generation so a hot-reloaded module replaces its operations atomically. Live ribbon
+cancellation, rollback in a real Revit document and the WPF progress/dialog still require a Revit
+session; report them as live follow-ups when no Revit is running.
 
 ## Developer dashboard and logs
 
