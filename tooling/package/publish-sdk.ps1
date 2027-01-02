@@ -13,7 +13,10 @@ param(
     [string]$Version = '1.0.0',
     [int[]]$RevitYears = @(22, 23, 24, 25, 26, 27),
     [string]$Source = 'https://api.nuget.org/v3/index.json',
-    [string]$ApiKeyEnvironmentVariable = 'NUGET_API_KEY'
+    [string]$ApiKeyEnvironmentVariable = 'NUGET_API_KEY',
+    [string]$Username,
+    [switch]$SourceCredentials,
+    [string]$ReceiptLabel = 'nuget-org'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -101,13 +104,38 @@ if ([string]::IsNullOrWhiteSpace($apiKey)) {
 
 $receipt = [Collections.Generic.List[object]]::new()
 $started = [DateTimeOffset]::UtcNow
+$temporaryConfig = $null
+if ($SourceCredentials) {
+    if ([string]::IsNullOrWhiteSpace($Username)) { throw '-Username is required with -SourceCredentials.' }
+    $safeUser = [Security.SecurityElement]::Escape($Username)
+    $safeToken = [Security.SecurityElement]::Escape($apiKey)
+    $temporaryConfig = Join-Path ([IO.Path]::GetTempPath()) ('bimcontour-nuget-' + [guid]::NewGuid().ToString('N') + '.config')
+    @"
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="bimcontour-publish" value="$([Security.SecurityElement]::Escape($Source))" />
+  </packageSources>
+  <packageSourceCredentials>
+    <bimcontour-publish>
+      <add key="Username" value="$safeUser" />
+      <add key="ClearTextPassword" value="$safeToken" />
+    </bimcontour-publish>
+  </packageSourceCredentials>
+</configuration>
+"@ | Set-Content -LiteralPath $temporaryConfig -Encoding utf8
+}
+try {
 foreach ($package in $validated) {
     if (!$PSCmdlet.ShouldProcess("$($package.Id) $($package.Version) -> $Source", 'Push NuGet package')) { continue }
     Write-Host "Pushing $($package.Id) $($package.Version)..."
     $previousPreference = $PSNativeCommandUseErrorActionPreference
     $PSNativeCommandUseErrorActionPreference = $false
     try {
-        $output = & dotnet nuget push $package.File --source $Source --api-key $apiKey --skip-duplicate --no-symbols 2>&1 | Out-String
+        $pushArguments = @('nuget', 'push', $package.File, '--source', $Source, '--api-key', $apiKey, '--skip-duplicate', '--no-symbols')
+        if ($temporaryConfig) { $pushArguments += @('--configfile', $temporaryConfig) }
+        $output = & dotnet @pushArguments 2>&1 | Out-String
         $exit = $LASTEXITCODE
     }
     finally { $PSNativeCommandUseErrorActionPreference = $previousPreference }
@@ -126,7 +154,11 @@ foreach ($package in $validated) {
         result = $output.Trim()
     })
 }
-$receiptPath = Join-Path $directory "publish-receipt-$Version.json"
+}
+finally {
+    if ($temporaryConfig -and (Test-Path -LiteralPath $temporaryConfig)) { Remove-Item -LiteralPath $temporaryConfig -Force }
+}
+$receiptPath = Join-Path $directory "publish-receipt-$Version-$ReceiptLabel.json"
 [pscustomobject]@{
     version = $Version
     source = $Source
