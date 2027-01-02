@@ -4,6 +4,16 @@ The external registry target is **nuget.org** (`https://api.nuget.org/v3/index.j
 manual and two-phase: validate with `publish=false`, then explicitly run with `publish=true`.
 Packages are never pushed by a branch build or by tagging `v*` implicitly.
 
+## GitHub Packages (organization visibility)
+
+The same manual workflow can publish the package set to the **BimContour** GitHub organization's
+NuGet registry: `https://nuget.pkg.github.com/BimContour/index.json`. The workflow has
+`packages: write`, uses the built-in `GITHUB_TOKEN` (no long-lived secret), authenticates a temporary
+NuGet.config and removes it after the push. Select `registry=github-packages` or `registry=both`
+when dispatching. After publication the packages are visible in the organization's **Packages** tab
+(and consumable with a GitHub token that has `read:packages`). nuget.org and GitHub Packages are
+separate registries: publishing to one does not populate the other.
+
 ## Trusted Publishing setup (preferred)
 
 The workflow requests a short-lived key via `NuGet/login@v1` and GitHub OIDC; no long-lived secret is
@@ -44,7 +54,7 @@ or pushes to nuget.org.
 gh workflow run packages.yml --repo BimContour/bimcontour-revit-template -f version=1.0.0 -f publish=false
 
 # Trusted Publishing via OIDC (default auth=trusted):
-gh workflow run packages.yml --repo BimContour/bimcontour-revit-template -f version=1.0.0 -f publish=true -f auth=trusted
+gh workflow run packages.yml --repo BimContour/bimcontour-revit-template -f version=1.0.0 -f publish=true -f auth=trusted -f registry=both
 
 # API-key bootstrap/fallback only:
 gh workflow run packages.yml --repo BimContour/bimcontour-revit-template -f version=1.0.0 -f publish=true -f auth=api-key

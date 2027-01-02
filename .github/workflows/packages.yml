@@ -23,10 +23,20 @@ on:
         options:
           - trusted
           - api-key
+      registry:
+        description: 'Target registry when publish=true'
+        required: true
+        default: both
+        type: choice
+        options:
+          - both
+          - nuget.org
+          - github-packages
 
 permissions:
   contents: read
   id-token: write
+  packages: write
 
 concurrency:
   group: nuget-publish
@@ -61,7 +71,7 @@ jobs:
           Write-Host "Packaging BimContour $env:INPUT_VERSION"
 
       - name: NuGet login (OIDC → short-lived API key)
-        if: ${{ inputs.publish && inputs.auth == 'trusted' }}
+        if: ${{ inputs.publish && inputs.auth == 'trusted' && inputs.registry != 'github-packages' }}
         id: login
         uses: NuGet/login@v1
         with:
@@ -81,6 +91,7 @@ jobs:
           ./tooling/package/test-consumer.ps1 -FeedDirectory artifacts/packages -Version ${{ inputs.version }}
 
       - name: Validate package payloads or publish to nuget.org
+        if: ${{ !inputs.publish || inputs.registry != 'github-packages' }}
         shell: pwsh
         env:
           VERSION: ${{ inputs.version }}
@@ -105,6 +116,23 @@ jobs:
             $parameters.WhatIf = $true
           }
           ./tooling/package/publish-sdk.ps1 @parameters
+
+      - name: Publish to GitHub Packages (BimContour organization)
+        if: ${{ inputs.publish && inputs.registry != 'nuget.org' }}
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          ./tooling/package/publish-sdk.ps1 `
+            -PackagesDirectory artifacts/packages `
+            -Version $env:VERSION `
+            -Source 'https://nuget.pkg.github.com/BimContour/index.json' `
+            -ApiKeyEnvironmentVariable GITHUB_TOKEN `
+            -Username $env:GITHUB_ACTOR `
+            -SourceCredentials `
+            -ReceiptLabel github-packages
 
       - name: Upload package artifacts
         uses: actions/upload-artifact@v7
