@@ -1,0 +1,51 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+    <!-- Defaults consumed by the BimContour targets before/after Nice3point SDK evaluation. -->
+    <PropertyGroup>
+        <BimContourVersion Condition="'$(BimContourVersion)' == ''">1.0.0</BimContourVersion>
+        <RevitYear Condition="'$(RevitYear)' == ''">24</RevitYear>
+        <RevitVersion Condition="'$(RevitVersion)' == ''">20$(RevitYear)</RevitVersion>
+        <_BimContourUseWpf>true</_BimContourUseWpf>
+        <UseWPF Condition="'$(UseWPF)' == '' AND '$(_BimContourUseWpf)' == 'true'">true</UseWPF>
+        <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+        <BimContourModule Condition="'$(BimContourModule)' == ''">true</BimContourModule>
+        <BimContourSdkAutoReferences Condition="'$(BimContourSdkAutoReferences)' == ''">true</BimContourSdkAutoReferences>
+        <IsRepackable Condition="'$(IsRepackable)' == ''">true</IsRepackable>
+        <PublishAddin Condition="'$(PublishAddin)' == ''">false</PublishAddin>
+    </PropertyGroup>
+
+    <!-- Revit target selection and Nice3point's per-year TaskFramework/Repack/Patch targets. -->
+    <Import Project="Sdk.props" Sdk="Nice3point.Revit.Sdk" Version="6.3.1"/>
+
+    <PropertyGroup>
+        <!-- Nice3point derives RevitVersion from *.RNN configurations. Keep package compatibility in sync. -->
+        <RevitYear Condition="'$(RevitVersion)' != '' AND '$(RevitVersion.Length)' == '4'">$(RevitVersion.Substring(2))</RevitYear>
+        <BimContourPackageVersion Condition="'$(BimContourPackageVersion)' == ''">$(BimContourVersion)-r$(RevitYear)</BimContourPackageVersion>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(BimContourSdkAutoReferences)' == 'true'">
+        <PackageReference Include="BimContour.Revit.Abstractions" Version="$(BimContourPackageVersion)"/>
+        <PackageReference Include="BimContour.Revit.HotReload.Core" Version="$(BimContourPackageVersion)"/>
+        <PackageReference Include="BimContour.Revit.Operations.Core" Version="$(BimContourPackageVersion)"/>
+        <PackageReference Include="BimContour.Revit.Ui.Core" Version="$(BimContourPackageVersion)"/>
+        <PackageReference Include="BimContour.Revit.Platform" Version="$(BimContourPackageVersion)"/>
+        <PackageReference Include="BimContour.Revit.Ui" Version="$(BimContourPackageVersion)"/>
+        <PackageReference Include="BimContour.Revit.Testing" Version="$(BimContourPackageVersion)" Condition="'$(BimContourIncludeTesting)' == 'true'"/>
+
+        <!-- Revit-version-sensitive libraries; wildcard resolves against the restored Revit year. -->
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Toolkit" Version="$(RevitVersion).*"/>
+        <PackageReference Include="Nice3point.Revit.Extensions" Version="$(RevitVersion).*"/>
+        <PackageReference Include="WPF-UI" Version="4.3.0"/>
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
+        <PackageReference Include="System.Text.Json" Version="10.0.16" Condition="'$(RevitVersion)' != '2027'"/>
+        <PackageReference Include="Markdig" Version="0.22.0"/>
+        <PackageReference Include="ILRepack" Version="2.0.48" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\analyzers\dotnet\cs\BimContour.Revit.Analyzers.dll')">
+        <Analyzer Include="$(MSBuildThisFileDirectory)..\analyzers\dotnet\cs\BimContour.Revit.Analyzers.dll"/>
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,115 @@
+name: publish-packages
+
+# Manual, reviewable publication of the versioned NuGet feed.
+# publish=false (default) packs, tests the clean consumer and runs a credential-free WhatIf preflight.
+# publish=true pushes to nuget.org using the repository secret NUGET_API_KEY (never printed).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version without leading v (for example 1.0.0)'
+        required: true
+        type: string
+      publish:
+        description: 'Actually push packages to nuget.org (false = validate/dry-run only)'
+        required: true
+        default: false
+        type: boolean
+      auth:
+        description: 'Publishing authentication when publish=true'
+        required: true
+        default: trusted
+        type: choice
+        options:
+          - trusted
+          - api-key
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nuget-publish
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  packages:
+    name: Pack, verify and publish NuGet packages
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Validate version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:INPUT_VERSION -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw "Package version must be numeric major.minor.patch, got '$env:INPUT_VERSION'."
+          }
+          Write-Host "Packaging BimContour $env:INPUT_VERSION"
+
+      - name: NuGet login (OIDC → short-lived API key)
+        if: ${{ inputs.publish && inputs.auth == 'trusted' }}
+        id: login
+        uses: NuGet/login@v1
+        with:
+          # nuget.org profile name, not email. Store it as the repository/environment variable NUGET_USER.
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Pack complete versioned feed
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          ./tooling/package/pack-sdk.ps1 -Version $env:VERSION -OutputDirectory artifacts/packages
+
+      - name: Verify clean external SDK consumer
+        shell: pwsh
+        run: |
+          ./tooling/package/test-consumer.ps1 -FeedDirectory artifacts/packages -Version ${{ inputs.version }}
+
+      - name: Validate package payloads or publish to nuget.org
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+          PUBLISH_AUTH: ${{ inputs.auth }}
+          NUGET_API_KEY: ${{ inputs.auth == 'api-key' && secrets.NUGET_API_KEY || steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          $publish = $env:PUBLISH_INPUT -eq 'true'
+          if ($publish -and [string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
+            if ($env:PUBLISH_AUTH -eq 'api-key') {
+              throw 'API-key fallback selected, but NUGET_API_KEY secret is not configured.'
+            }
+            throw 'Trusted Publishing did not return a short-lived key. Check the nuget.org policy matches owner BimContour, repository bimcontour-revit-template, workflow packages.yml, environment production, and that repository variable NUGET_USER is the nuget.org profile name.'
+          }
+          $parameters = @{
+            PackagesDirectory = 'artifacts/packages'
+            Version = $env:VERSION
+            Source = 'https://api.nuget.org/v3/index.json'
+          }
+          if (-not $publish) {
+            Write-Host 'Dry-run mode: no registry contact and no credential required.'
+            $parameters.WhatIf = $true
+          }
+          ./tooling/package/publish-sdk.ps1 @parameters
+
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-packages-${{ inputs.version }}
+          path: artifacts/packages/
+          if-no-files-found: error
+          retention-days: 14

@@ -13,7 +13,7 @@
              identity must stay shared) and is never set in Release/CI builds. -->
         <AssemblyVersion Condition="'$(DevStamp)' != ''">$(Version).$(DevStamp)</AssemblyVersion>
         <AssemblyVersion Condition="'$(DevStamp)' == ''">$(Version).0</AssemblyVersion>
-        <AssemblyVersion Condition="'$(MSBuildProjectName)' == 'BimContour.Revit.Platform' or '$(MSBuildProjectName)' == 'BimContour.Revit.HotReload.Core'">$(Version).0</AssemblyVersion>
+        <AssemblyVersion Condition="'$(MSBuildProjectName)' == 'BimContour.Revit.Platform' or '$(MSBuildProjectName)' == 'BimContour.Revit.HotReload.Core' or '$(MSBuildProjectName)' == 'BimContour.Revit.Operations.Core'">$(Version).0</AssemblyVersion>
         <FileVersion>$(Version).0</FileVersion>
         <!--
             Hot reload of the plugin modules and the shared UI (src/BimContour.Revit.Platform/HotReload):
@@ -31,7 +31,8 @@
               * BimContour.Revit.Abstractions — the IBimContourPlugin type identity is shared with the host;
               * BimContour.Revit.Platform / BimContour.Revit.HotReload.Core — the hot-reload loader,
                 HotCommand, UiApplicationProvider, modeless-window registry and path contract must keep
-                one identity for the host and every module build;
+                one identity for the host and every module build; BimContour.Revit.Operations.Core is
+                the shared typed-operation registry/dispatcher contract for the same reason;
               * *.Tests — `dotnet test` output names stay stable;
               * *.Benchmarks — the BenchmarkDotNet host is not a Revit module.
 
@@ -42,7 +43,7 @@
         -->
         <_HotReloadableProject>false</_HotReloadableProject>
         <_HotReloadableProject
-            Condition="$(MSBuildProjectName.StartsWith('BimContour.Revit.')) and $(MSBuildProjectName.EndsWith('.Tests')) != 'true' and $(MSBuildProjectName.EndsWith('.Benchmarks')) != 'true' and $(MSBuildProjectName.EndsWith('_wpftmp')) != 'true' and '$(MSBuildProjectName)' != 'BimContour.Revit.Host' and '$(MSBuildProjectName)' != 'BimContour.Revit.Abstractions' and '$(MSBuildProjectName)' != 'BimContour.Revit.Platform' and '$(MSBuildProjectName)' != 'BimContour.Revit.HotReload.Core'">true</_HotReloadableProject>
+            Condition="$(MSBuildProjectName.StartsWith('BimContour.Revit.')) and $(MSBuildProjectName.EndsWith('.Tests')) != 'true' and $(MSBuildProjectName.EndsWith('.Benchmarks')) != 'true' and $(MSBuildProjectName.EndsWith('_wpftmp')) != 'true' and '$(MSBuildProjectName)' != 'BimContour.Revit.Host' and '$(MSBuildProjectName)' != 'BimContour.Revit.Abstractions' and '$(MSBuildProjectName)' != 'BimContour.Revit.Platform' and '$(MSBuildProjectName)' != 'BimContour.Revit.HotReload.Core' and '$(MSBuildProjectName)' != 'BimContour.Revit.Operations.Core'">true</_HotReloadableProject>
         <AssemblyName Condition="'$(DevStamp)' != '' and '$(_HotReloadableProject)' == 'true'">$(MSBuildProjectName).$(DevStamp)</AssemblyName>
     </PropertyGroup>
 

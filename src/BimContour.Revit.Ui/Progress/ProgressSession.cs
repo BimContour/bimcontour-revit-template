@@ -18,8 +18,10 @@ internal sealed class ProgressSession
 
     private readonly Thread _thread;
     private readonly IntPtr _ownerHandle;
+    private readonly string _cancelText;
     private readonly ThemeSnapshot? _snapshot;
     private readonly Action<string>? _log;
+    private readonly ProgressCancellation _cancellation = new();
 
     /// <summary>Written once on the window thread, read from any thread.</summary>
     private volatile Dispatcher? _dispatcher;
@@ -37,10 +39,11 @@ internal sealed class ProgressSession
 
     private ProgressWindow? _window; // window thread only
 
-    public ProgressSession(string title, IntPtr ownerHandle, ThemeSnapshot? snapshot, Action<string>? log)
+    public ProgressSession(string title, IntPtr ownerHandle, string cancelText, ThemeSnapshot? snapshot, Action<string>? log)
     {
         _title = title ?? string.Empty;
         _ownerHandle = ownerHandle;
+        _cancelText = cancelText ?? string.Empty;
         _snapshot = snapshot;
         _log = log;
 
@@ -62,6 +65,34 @@ internal sealed class ProgressSession
     public int Processed => _processed;
 
     public int Total => _total;
+
+    /// <summary>Caption of the cancel button for this session's session language.</summary>
+    public string CancelText => _cancelText;
+
+    /// <summary>Cancelled by the Cancel button or by closing the progress window.</summary>
+    public CancellationToken Token => _cancellation.Token;
+
+    public bool IsCancellationRequested => _cancellation.IsCancellationRequested;
+
+    /// <summary>
+    ///     Requests cancellation at the next safe transaction boundary. The window stays open until
+    ///     the running operation acknowledges the request and the owner closes the service.
+    /// </summary>
+    public void RequestCancel()
+    {
+        if (_closed || _disposed) return;
+        _cancellation.RequestCancel();
+    }
+
+    /// <summary>
+    ///     Called by the progress window when the user closes it: closing the only control surface
+    ///     of a running operation is treated as a cancellation request.
+    /// </summary>
+    public void NotifyWindowClosed()
+    {
+        _closed = true;
+        _cancellation.NotifyClosed();
+    }
 
     /// <summary>
     ///     Starts the STA thread that pumps the window's dispatcher. Returns immediately: a

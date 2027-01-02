@@ -80,7 +80,12 @@ parameterless constructor. The developer dashboard shows one Run action per modu
 first eligible `HotCommand` it finds, which is the primary command for single-command modules. A
 scaffolded `add command` adds another command file but does not register a ribbon button: wire it in
 the plugin's startup (`application.CreateRibbonPanel` / `panel.AddItem`) when it should be visible.
-The shared typed-operation dispatcher for business operations is planned for v0.3.
+For model-changing business logic derive the command from
+`BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult>` instead of calling
+`HotCommand`/`RevitTaskExecutor` directly. It keeps the hot-reload route, opens the shared progress
+window, passes a fresh cancellation token and executes through the shared operation dispatcher.
+Register the operation in the plugin's `OnStartup` and dispose the registration lease in
+`OnShutdown`; see [operations.md](operations.md) and `SetTextParameterCommand`.
 
 ## Modeless WPF window
 

@@ -29,6 +29,7 @@
     <ItemGroup>
         <ProjectReference Include="..\BimContour.Revit.Abstractions\BimContour.Revit.Abstractions.csproj"/>
         <ProjectReference Include="..\BimContour.Revit.HotReload.Core\BimContour.Revit.HotReload.Core.csproj"/>
+        <ProjectReference Include="..\BimContour.Revit.Operations.Core\BimContour.Revit.Operations.Core.csproj"/>
     </ItemGroup>
 
 </Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Metadata-only package project driven by tooling/package/pack-sdk.ps1. -->
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <IsPackable>true</IsPackable>
+        <PackageId>$(BimContourPackageId)</PackageId>
+        <Version>$(BimContourPackageVersion)</Version>
+        <Authors>BimContour</Authors>
+        <Description>$(BimContourPackageDescription)</Description>
+        <PackageTags>revit;bimcontour;revit2022;revit2023;revit2024;revit2025;revit2026;revit2027</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/BimContour/bimcontour-revit-template</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/BimContour/bimcontour-revit-template.git</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <Copyright>Copyright (c) 2026 BimContour</Copyright>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageOutputPath>$(BimContourPackageOutput)</PackageOutputPath>
+        <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+        <NoWarn>$(NoWarn);NU5128;NU5100;CS2008</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(BimContourPackageFiles)' != ''">
+        <None Include="$(BimContourPackageFiles)" Pack="true" PackagePath="$(BimContourPackageLibPath)"/>
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" Condition="'$(BimContourPackageFiles)' != ''"/>
+    </ItemGroup>
+
+</Project>

@@ -554,6 +554,12 @@ public sealed class McpBridgeServer : IDisposable
                     var dryRun = method.Equals("preview_command", StringComparison.OrdinalIgnoreCase) || parameters["dryRun"]?.Value<bool>() == true;
                     var approvalToken = parameters["approvalToken"]?.Value<string>();
 
+                    // Typed operations have their own schema and strict rollback preview policy.
+                    // Route generic invocation through the same dynamic tool command instead of
+                    // falling into the legacy argument-only estimate.
+                    if (_registry.TryResolveOperationToolName(commandName, out var operationToolName))
+                        return ExecuteRegistered(operationToolName, WithExecutionOptions(arguments, dryRun, approvalToken), id);
+
                     // Commands of the ported kernel (including command packs and the hidden command)
                     // keep the kernel's own dry-run, approval, read-back and audit policy.
                     if (_portedCommands is not null && _portedCommands.TryGetReadOnly(commandName, out var portedReadOnly))
@@ -671,7 +677,8 @@ public sealed class McpBridgeServer : IDisposable
             if (!command.IsReadOnly
                 && _portedCommands?.MutationMode == Ported.MutationMode.PreviewRequired
                 && command is not PortedMcpCommand
-                && command is not PortedBatchCommand)
+                && command is not PortedBatchCommand
+                && command is not IOperationMcpCommand)
             {
                 throw new BridgeException(JsonRpcErrorCodes.InternalError,
                     McpText.Say(

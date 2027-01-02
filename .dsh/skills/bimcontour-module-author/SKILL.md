@@ -1,8 +1,8 @@
 ---
 name: bimcontour-module-author
 description: >
-  Develop, test, diagnose and prepare BimContour Revit Template modules, commands, WPF windows,
-  read-only MCP skills and release-ready changes. The canonical instructions and references live
+  Develop, test, diagnose and prepare BimContour Revit Template modules, commands, typed operations,
+  WPF windows, read-only MCP skills and release-ready changes. The canonical instructions and references live
   in the repository's shared agent-skills directory.
 ---
 

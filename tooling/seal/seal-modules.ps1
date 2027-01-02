@@ -12,7 +12,8 @@
 
     Kept loose (shared platform, single pinned version):
       BimContour.Revit.Host, BimContour.Revit.Abstractions, BimContour.Revit.Platform,
-      BimContour.Revit.HotReload.Core, BimContour.Revit.Ui, BimContour.Revit.Ui.Core,
+      BimContour.Revit.HotReload.Core, BimContour.Revit.Operations.Core,
+      BimContour.Revit.Ui, BimContour.Revit.Ui.Core,
       Wpf.Ui, Wpf.Ui.Abstractions, Nice3point.Revit.Toolkit, Nice3point.Revit.Extensions,
       CommunityToolkit.Mvvm, Markdig,
       and all System.* / Microsoft.Bcl.* runtime facades.
@@ -63,6 +64,7 @@ $keepLooseBaseNames = @(
     'BimContour.Revit.Abstractions',
     'BimContour.Revit.Platform',
     'BimContour.Revit.HotReload.Core',
+    'BimContour.Revit.Operations.Core',
     'BimContour.Revit.Ui',
     'BimContour.Revit.Ui.Core',
     'Wpf.Ui',

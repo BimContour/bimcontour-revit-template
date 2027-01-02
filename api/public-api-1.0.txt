@@ -1,0 +1,1043 @@
+FieldDeclaration BimContour.Revit.Operations.Core.OperationApprovalStore public static readonly TimeSpan DefaultTtl = TimeSpan.FromSeconds(300); 
+FieldDeclaration BimContour.Revit.Ui.Controls.InfoHint public static readonly DependencyProperty HintProperty = DependencyProperty.Register( nameof(Hint), typeof(string), typeof(InfoHint), new PropertyMetadata(string.Empty, OnHintChanged)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PagesHost public static readonly DependencyProperty PageContentTemplateProperty = DependencyProperty.Register( nameof(PageContentTemplate), typeof(DataTemplate), typeof(PagesHost), new PropertyMetadata(null)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PagesHost public static readonly DependencyProperty PagesHeaderProperty = DependencyProperty.Register( nameof(PagesHeader), typeof(string), typeof(PagesHost), new PropertyMetadata("Страницы")); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PagesHost public static readonly DependencyProperty PagesProperty = DependencyProperty.Register( nameof(Pages), typeof(IEnumerable), typeof(PagesHost), new PropertyMetadata(null, OnPagesChanged)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PagesHost public static readonly DependencyProperty SelectedPageProperty = DependencyProperty.Register( nameof(SelectedPage), typeof(object), typeof(PagesHost), new FrameworkPropertyMetadata( null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedPageChanged)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PluginTitleBar public static readonly DependencyProperty IconSourceProperty = DependencyProperty.Register( nameof(IconSource), typeof(ImageSource), typeof(PluginTitleBar), new PropertyMetadata(null)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PluginTitleBar public static readonly DependencyProperty InstructionCommandProperty = DependencyProperty.Register( nameof(InstructionCommand), typeof(ICommand), typeof(PluginTitleBar), new PropertyMetadata(null)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PluginTitleBar public static readonly DependencyProperty InstructionIconSourceProperty = DependencyProperty.Register( nameof(InstructionIconSource), typeof(ImageSource), typeof(PluginTitleBar), new PropertyMetadata(null)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.PluginTitleBar public static readonly DependencyProperty TitleProperty = DependencyProperty.Register( nameof(Title), typeof(string), typeof(PluginTitleBar), new PropertyMetadata(string.Empty)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.SelectionActionBar public static readonly DependencyProperty HasSelectionProperty = DependencyProperty.Register( nameof(HasSelection), typeof(bool), typeof(SelectionActionBar), new PropertyMetadata(false)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.SelectionActionBar public static readonly DependencyProperty MessageProperty = DependencyProperty.Register( nameof(Message), typeof(string), typeof(SelectionActionBar), new PropertyMetadata(string.Empty)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.SelectionActionBar public static readonly DependencyProperty SelectCommandProperty = DependencyProperty.Register( nameof(SelectCommand), typeof(ICommand), typeof(SelectionActionBar), new PropertyMetadata(null)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.StatusMessageBar public static readonly DependencyProperty IconSourceProperty = DependencyProperty.Register( nameof(IconSource), typeof(ImageSource), typeof(StatusMessageBar), new PropertyMetadata(null)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.StatusMessageBar public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register( nameof(IsBusy), typeof(bool), typeof(StatusMessageBar), new PropertyMetadata(false)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.StatusMessageBar public static readonly DependencyProperty IsErrorProperty = DependencyProperty.Register( nameof(IsError), typeof(bool), typeof(StatusMessageBar), new PropertyMetadata(false)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.StatusMessageBar public static readonly DependencyProperty MessageProperty = DependencyProperty.Register( nameof(Message), typeof(string), typeof(StatusMessageBar), new PropertyMetadata(string.Empty)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.TableEmptyOverlay public static readonly DependencyProperty IsEmptyProperty = DependencyProperty.Register( nameof(IsEmpty), typeof(bool), typeof(TableEmptyOverlay), new PropertyMetadata(false)); 
+FieldDeclaration BimContour.Revit.Ui.Controls.TableEmptyOverlay public static readonly DependencyProperty MessageProperty = DependencyProperty.Register( nameof(Message), typeof(string), typeof(TableEmptyOverlay), new PropertyMetadata(string.Empty)); 
+FieldDeclaration BimContour.Revit.Ui.Ribbon.BimContourGroups public static readonly LocalizedText Main = new("Основное", "Main"); 
+FieldDeclaration BimContour.Revit.Ui.Ribbon.BimContourGroups public static readonly LocalizedText Model = new("Модель", "Model"); 
+FieldDeclaration BimContour.Revit.Ui.Ribbon.BimContourGroups public static readonly LocalizedText Parameters = new("Параметры", "Parameters"); 
+FieldDeclaration BimContour.Revit.Ui.Ribbon.BimContourGroups public static readonly LocalizedText SemanticModel = new("Семантическая модель", "Semantic model"); 
+FieldDeclaration BimContour.Revit.Ui.Tables.LastColumnFill public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached( "IsEnabled", typeof(bool), typeof(LastColumnFill), new PropertyMetadata(false, OnIsEnabledChanged)); 
+FieldDeclaration BimContour.Revit.Ui.Tables.TableFiltering public static readonly DependencyProperty CounterTargetProperty = DependencyProperty.RegisterAttached( "CounterTarget", typeof(TextBlock), typeof(TableFiltering), new PropertyMetadata(null, OnCounterTargetChanged)); 
+FieldDeclaration BimContour.Revit.Ui.Tables.TableFiltering public static readonly DependencyProperty EnabledProperty = DependencyProperty.RegisterAttached( "Enabled", typeof(bool), typeof(TableFiltering), new PropertyMetadata(false, OnEnabledChanged)); 
+FieldDeclaration BimContour.Revit.Ui.Tables.TableFiltering public static readonly DependencyProperty FilterPathProperty = DependencyProperty.RegisterAttached( "FilterPath", typeof(string), typeof(TableFiltering), new PropertyMetadata(null)); 
+FieldDeclaration BimContour.Revit.Ui.Tables.TableFiltering public static readonly DependencyProperty HandleFilterButtonProperty = DependencyProperty.RegisterAttached( "HandleFilterButton", typeof(bool), typeof(TableFiltering), new PropertyMetadata(false, OnHandleFilterButtonChanged)); 
+FieldDeclaration BimContour.Revit.Ui.Tables.TableFiltering public static readonly DependencyProperty IsFilterActiveProperty = DependencyProperty.RegisterAttached( "IsFilterActive", typeof(bool), typeof(TableFiltering), new PropertyMetadata(false)); 
+FieldDeclaration BimContour.Revit.Ui.Tables.TableFiltering public static readonly DependencyProperty ValuesOnlyProperty = DependencyProperty.RegisterAttached( "ValuesOnly", typeof(bool), typeof(TableFiltering), new PropertyMetadata(false)); 
+FieldDeclaration BimContour.Revit.Ui.Windows.MonitorInfo public NativeRect Monitor; 
+FieldDeclaration BimContour.Revit.Ui.Windows.MonitorInfo public NativeRect WorkArea; 
+FieldDeclaration BimContour.Revit.Ui.Windows.MonitorInfo public int Flags; 
+FieldDeclaration BimContour.Revit.Ui.Windows.MonitorInfo public int Size; 
+FieldDeclaration BimContour.Revit.Ui.Windows.NativeRect public int Bottom; 
+FieldDeclaration BimContour.Revit.Ui.Windows.NativeRect public int Left; 
+FieldDeclaration BimContour.Revit.Ui.Windows.NativeRect public int Right; 
+FieldDeclaration BimContour.Revit.Ui.Windows.NativeRect public int Top; 
+OperatorDeclaration BimContour.Revit.HotReload.Core.Modules.ModuleVersion public static bool operator <(ModuleVersion left, ModuleVersion right) => left.CompareTo(right) < 0; 
+OperatorDeclaration BimContour.Revit.HotReload.Core.Modules.ModuleVersion public static bool operator <=(ModuleVersion left, ModuleVersion right) => left.CompareTo(right) <= 0; 
+OperatorDeclaration BimContour.Revit.HotReload.Core.Modules.ModuleVersion public static bool operator >(ModuleVersion left, ModuleVersion right) => left.CompareTo(right) > 0; 
+OperatorDeclaration BimContour.Revit.HotReload.Core.Modules.ModuleVersion public static bool operator >=(ModuleVersion left, ModuleVersion right) => left.CompareTo(right) >= 0; 
+OperatorDeclaration BimContour.Revit.Operations.Core.OperationId public static bool operator !=(OperationId left, OperationId right) => !left.Equals(right); 
+OperatorDeclaration BimContour.Revit.Operations.Core.OperationId public static bool operator ==(OperationId left, OperationId right) => left.Equals(right); 
+const double BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule.DefaultTolerance
+const int BimContour.Revit.Operations.Core.OperationHistoryFile.DefaultMaxEntries
+const int BimContour.Revit.Operations.Core.OperationHistoryFile.DefaultRetentionDays
+const int BimContour.Revit.Ui.Core.Settings.ColumnWidthsSchema.Version
+const int BimContour.Revit.Ui.Services.FailureCollector.MaxCollected
+const string BimContour.Revit.Operations.Core.OperationChangeCoverage.Complete
+const string BimContour.Revit.Operations.Core.OperationChangeCoverage.Partial
+const string BimContour.Revit.Operations.Core.OperationChangeCoverage.Unsupported
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.ApprovalMismatch
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.ApprovalRequired
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.ApprovalUnsupported
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.Cancelled
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.CommitFailed
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.ExecutionFailed
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.InvalidArguments
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.NoDocument
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.NotAvailable
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.NotRegistered
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.PermissionDenied
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.PreflightBlocked
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.PreflightFailed
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.PreflightReviewRequired
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.PreviewFailed
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.ReadOnlyDocument
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.StalePreview
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.VerifyFailed
+const string BimContour.Revit.Operations.Core.OperationErrorCodes.WrongDocument
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.Cancelled
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.Committed
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.Completed
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.Failed
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.PartiallyCommitted
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.Previewed
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.Refused
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.RolledBack
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.Unknown
+const string BimContour.Revit.Operations.Core.OperationHistoryOutcomes.VerificationFailed
+const string BimContour.Revit.Operations.Core.OperationMcpProtocol.ApprovalTokenArgument
+const string BimContour.Revit.Operations.Core.OperationMcpProtocol.DryRunArgument
+const string BimContour.Revit.Operations.Core.OperationMcpProtocol.ToolPrefix
+const string BimContour.Revit.Operations.Core.OperationPreflightPolicies.Abort
+const string BimContour.Revit.Operations.Core.OperationPreflightPolicies.Review
+const string BimContour.Revit.Operations.Core.OperationPreflightPolicies.Skip
+const string BimContour.Revit.Operations.Core.OperationVerification.FailedStatus
+const string BimContour.Revit.Operations.Core.OperationVerification.NotSupportedStatus
+const string BimContour.Revit.Operations.Core.OperationVerification.PassedStatus
+const string BimContour.Revit.Operations.Core.OperationVerification.SkippedStatus
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.BottomZ
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.Category
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.Curtain
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.Group
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.Id
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.InMepSystem
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.Name
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.Nested
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.TopZ
+const string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.TypeId
+const string BimContour.Revit.Ui.Ribbon.BimContourPanel.TabName
+const string BimContour.Revit.Ui.Services.CheckGroupMarker.GroupValue
+ctor BimContour.Revit.Abstractions.BimContourModuleAttribute(string id, string version)
+ctor BimContour.Revit.Abstractions.BimContourModuleDependencyAttribute(string id, string versionRange = "*")
+ctor BimContour.Revit.Abstractions.BimContourSkillArgument(string name, string description, bool required = false, bool isArray = false)
+ctor BimContour.Revit.Abstractions.BimContourSkillArguments(IReadOnlyDictionary<string, IReadOnlyList<string>> values)
+ctor BimContour.Revit.HotReload.Core.Modules.ModuleDependency(string id, string versionRange = "*")
+ctor BimContour.Revit.HotReload.Core.Modules.ModuleLoadIssue(string code, string moduleId, string message)
+ctor BimContour.Revit.HotReload.Core.Modules.ModuleVersion(int major, int minor, int patch, string? prerelease = null)
+ctor BimContour.Revit.Operations.Core.ApprovalIssue(string token, DateTime expiresUtc)
+ctor BimContour.Revit.Operations.Core.DuplicateOperationException(string message)
+ctor BimContour.Revit.Operations.Core.OperationAllowedValuesAttribute(params string[] values)
+ctor BimContour.Revit.Operations.Core.OperationApprovalCheck(bool ok, string? code = null, string? message = null, object? state = null)
+ctor BimContour.Revit.Operations.Core.OperationApprovalStore(TimeSpan? ttl = null, Func<DateTime>? clock = null)
+ctor BimContour.Revit.Operations.Core.OperationDispatcher( OperationRegistry registry, IOperationRuntime runtime, OperationApprovalStore? approvals = null, Func<DateTime>? clock = null)
+ctor BimContour.Revit.Operations.Core.OperationDocumentInfo(string? key, bool isReadOnly)
+ctor BimContour.Revit.Operations.Core.OperationError(string code, string message, string? exceptionType = null, object? details = null)
+ctor BimContour.Revit.Operations.Core.OperationException(string code, string message, object? details = null, Exception? innerException = null)
+ctor BimContour.Revit.Operations.Core.OperationExecutionResult<TResult>(OperationExecutionResult other)
+ctor BimContour.Revit.Operations.Core.OperationHistoryFile(string directory, int retentionDays = DefaultRetentionDays, Func<DateTime>? clock = null)
+ctor BimContour.Revit.Operations.Core.OperationMcpTool(string name, OperationId operationId, bool readOnly, string description, JsonObject inputSchema)
+ctor BimContour.Revit.Operations.Core.OperationMetadata( OperationId id, string title, string description, OperationKind kind, bool requiresDocument = true)
+ctor BimContour.Revit.Operations.Core.OperationPreflightIssue(string code, string? message = null)
+ctor BimContour.Revit.Operations.Core.OperationProgress(OperationProgressStage stage, string message = "", int processed = 0, int total = 0)
+ctor BimContour.Revit.Operations.Core.OperationRangeAttribute(double minimum, double maximum)
+ctor BimContour.Revit.Operations.Core.OperationRequest(OperationId operationId, object? input = null)
+ctor BimContour.Revit.Operations.Core.OperationStaleTarget(string stableId, string reason)
+ctor BimContour.Revit.Operations.Core.OperationValidationContext(OperationInvocationSource source, bool preview = false)
+ctor BimContour.Revit.Operations.Core.OperationValidationIssue(string message, string? field = null, string code = "invalid_argument")
+ctor BimContour.Revit.Operations.RevitOperationRuntime( Document document, Action<OperationAuditRecord>? audit = null, OperationHistoryFile? history = null)
+ctor BimContour.Revit.Operations.RevitOperationRuntime( UIApplication application, Action<OperationAuditRecord>? audit = null, OperationHistoryFile? history = null)
+ctor BimContour.Revit.Ui.Controls.InfoHint()
+ctor BimContour.Revit.Ui.Controls.PagesHost()
+ctor BimContour.Revit.Ui.Controls.PluginTitleBar()
+ctor BimContour.Revit.Ui.Controls.SelectionActionBar()
+ctor BimContour.Revit.Ui.Controls.StatusMessageBar()
+ctor BimContour.Revit.Ui.Controls.TableEmptyOverlay()
+ctor BimContour.Revit.Ui.Controls.UiResources()
+ctor BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition( IReadOnlyList<string> categoryKeys, IReadOnlyList<ParameterEqualityRule> rules, ElementFilterLogic logic = ElementFilterLogic.And)
+ctor BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule( string parameterName, string value, ParameterRuleOperator @operator = ParameterRuleOperator.Equals, double tolerance = DefaultTolerance)
+ctor BimContour.Revit.Ui.Core.ElementFilter.PseudoParameterName(string canonicalName, params string[] aliases)
+ctor BimContour.Revit.Ui.Core.Tables.ColumnFilterCondition(ColumnFilterOperator @operator, string? value = null)
+ctor BimContour.Revit.Ui.Docs.DocsNode(string name, bool isFolder, string? filePath)
+ctor BimContour.Revit.Ui.Localization.LocalizedText(string ru, string en)
+ctor BimContour.Revit.Ui.Operations.OperationReviewRow(OperationChange change, bool canExclude)
+ctor BimContour.Revit.Ui.Operations.OperationReviewWindow(bool russian)
+ctor BimContour.Revit.Ui.Progress.ProgressReport(string message, int processed, int total)
+ctor BimContour.Revit.Ui.Progress.ProgressWindowService(Action<string>? log = null)
+ctor BimContour.Revit.Ui.Ribbon.RibbonIconSet(string small, string large)
+ctor BimContour.Revit.Ui.Services.CollectedFailure(long elementId, string descriptionText, FailureSeverity severity)
+ctor BimContour.Revit.Ui.Services.ConversionResult(WriteKind kind, object? value, string? reason, bool rescaled = false)
+ctor BimContour.Revit.Ui.Services.FailureCollector(Application application)
+ctor BimContour.Revit.Ui.Services.RevitTaskExecutor()
+ctor BimContour.Revit.Ui.Settings.JsonSettingsStore<T>(string subfolder, string fileName = "settings.json", Func<T, T>? normalize = null)
+ctor BimContour.Revit.Ui.Tables.ColumnFilterPopup()
+ctor BimContour.Revit.Ui.Tables.ColumnFilterViewModel(Action onChanged, Action onClear)
+ctor BimContour.Revit.Ui.Tables.FilterConditionViewModel( FilterOperatorOption selectedOperator, string value, bool useChoices, Action onChanged)
+ctor BimContour.Revit.Ui.Tables.FilterLogicOption(string label, ColumnFilterLogic value)
+ctor BimContour.Revit.Ui.Tables.FilterOperatorOption(string label, ColumnFilterOperator value)
+ctor BimContour.Revit.Ui.ViewModels.PluginMainViewModelBase(InstructionManager instruction)
+ctor BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>(RevitTaskExecutor revit, string noRunMessage, string otherDocumentMessage)
+ctor BimContour.Revit.Ui.Windows.InstructionManager(Func<string> pluginTitle, string docsRoot)
+ctor BimContour.Revit.Ui.Windows.PluginWindow()
+enum-member BimContour.Revit.Operations.Core.OperationChangeKind.Added
+enum-member BimContour.Revit.Operations.Core.OperationChangeKind.Changed
+enum-member BimContour.Revit.Operations.Core.OperationChangeKind.Deleted
+enum-member BimContour.Revit.Operations.Core.OperationChangeKind.Skipped
+enum-member BimContour.Revit.Operations.Core.OperationExecutionStatus.Cancelled
+enum-member BimContour.Revit.Operations.Core.OperationExecutionStatus.Failed
+enum-member BimContour.Revit.Operations.Core.OperationExecutionStatus.Previewed
+enum-member BimContour.Revit.Operations.Core.OperationExecutionStatus.Succeeded
+enum-member BimContour.Revit.Operations.Core.OperationInvocationSource.Mcp
+enum-member BimContour.Revit.Operations.Core.OperationInvocationSource.Ribbon
+enum-member BimContour.Revit.Operations.Core.OperationInvocationSource.Test
+enum-member BimContour.Revit.Operations.Core.OperationKind.ModelWrite
+enum-member BimContour.Revit.Operations.Core.OperationKind.ReadOnly
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Cancelled
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Committing
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Completed
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Executing
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Failed
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.RollingBack
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Starting
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Validating
+enum-member BimContour.Revit.Operations.Core.OperationProgressStage.Verifying
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ElementFilterLogic.And
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ElementFilterLogic.Or
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.Contains
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.Equals
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.Exists
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.Greater
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.GreaterOrEqual
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.Less
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.LessOrEqual
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.NotContains
+enum-member BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator.NotEquals
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterLogic.All
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterLogic.Any
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterOperator.Contains
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterOperator.Equals
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterOperator.IsEmpty
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterOperator.IsNotEmpty
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterOperator.NotContains
+enum-member BimContour.Revit.Ui.Core.Tables.ColumnFilterOperator.NotEquals
+enum-member BimContour.Revit.Ui.Services.WriteKind.Fail
+enum-member BimContour.Revit.Ui.Services.WriteKind.SetValueString
+enum-member BimContour.Revit.Ui.Services.WriteKind.TypedValue
+enum-member BimContour.Revit.Ui.ViewModels.StatusMessageType.Error
+enum-member BimContour.Revit.Ui.ViewModels.StatusMessageType.Info
+event Action<UIApplication>? BimContour.Revit.Ui.Services.UiApplicationProvider.Available
+event EventHandler? BimContour.Revit.Ui.Tables.TableFilterController.Changed
+method ApplicationTheme BimContour.Revit.Ui.Appearance.Theme.ResolveTheme()
+method ApprovalIssue BimContour.Revit.Operations.Core.OperationApprovalStore.Issue(string binding, object? state = null)
+method ColumnFilterCondition BimContour.Revit.Ui.Tables.FilterConditionViewModel.ToCondition()
+method ConversionResult BimContour.Revit.Ui.Services.ConversionResult.Fail(string reason)
+method ConversionResult BimContour.Revit.Ui.Services.ParameterValueConverter.Convert(Parameter? source, Parameter target, string sourceText)
+method ConversionResult BimContour.Revit.Ui.Services.ParameterValueConverter.ConvertConstant(string valueText, Parameter target)
+method Document BimContour.Revit.Operations.RevitOperationContext.RequireDocument()
+method ElementFilterDefinition BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition.Clone()
+method ElementFilterDefinition? BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinitionSerializer.Deserialize(string? json)
+method HotReloadSnapshot BimContour.Revit.Ui.HotReload.HotReloadRuntime.GetDiagnostics()
+method ICollection<ElementId> BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.GetExistingElementIds(Document document, IReadOnlyList<TRow> rows)
+method IOperationTransaction BimContour.Revit.Operations.Core.IOperationRuntime.BeginTransaction(OperationMetadata metadata, bool preview)
+method IOperationTransaction BimContour.Revit.Operations.RevitOperationRuntime.BeginTransaction(OperationMetadata metadata, bool preview)
+method IReadOnlyDictionary<string, string> BimContour.Revit.HotReload.Core.HotReloadLocator.FindLatestModuleAssemblies(string deployRoot)
+method IReadOnlyDictionary<string, string> BimContour.Revit.HotReload.Core.HotReloadLocator.FindNewModuleAssemblies( string deployFolder, IEnumerable<string>? knownModuleNames = null)
+method IReadOnlyList<ColumnFilterCondition> BimContour.Revit.Ui.Tables.ColumnFilterViewModel.ToConditions()
+method IReadOnlyList<DocsNode> BimContour.Revit.Ui.Docs.DocsCatalog.Build(string rootDirectory)
+method IReadOnlyList<IBimContourSkill> BimContour.Revit.Abstractions.BimContourSkillRegistry.Snapshot()
+method IReadOnlyList<ModelessWindowInfo> BimContour.Revit.Ui.Windows.ModelessWindowRegistry.GetOpenWindows()
+method IReadOnlyList<OperationHistoryEntry> BimContour.Revit.Operations.Core.OperationHistoryFile.ReadRecent(int maxEntries = OperationHistoryFile.DefaultMaxEntries)
+method IReadOnlyList<OperationMcpTool> BimContour.Revit.Operations.Core.OperationMcpCatalog.Tools(OperationRegistry registry)
+method IReadOnlyList<OperationRegistration> BimContour.Revit.Operations.Core.OperationRegistry.ExposedToMcp()
+method IReadOnlyList<OperationRegistration> BimContour.Revit.Operations.Core.OperationRegistry.Snapshot()
+method IReadOnlyList<long> BimContour.Revit.Abstractions.BimContourSkillArguments.GetInt64List(string name)
+method IReadOnlyList<string> BimContour.Revit.Ui.Services.FailureCollector.Describe(IReadOnlyList<CollectedFailure> failures)
+method IRevitOperation<TInput, TResult> BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult>.GetOperation(UIApplication application)
+method JsonNode? BimContour.Revit.Operations.Core.OperationJson.SerializeToNode(object? value, Type declaredType)
+method JsonNode? BimContour.Revit.Operations.Core.OperationRegistration.SerializeInput(object? input)
+method JsonNode? BimContour.Revit.Operations.Core.OperationRegistration.SerializeResult(object? result)
+method JsonNode? BimContour.Revit.Operations.Core.OperationSchemaBinder.Serialize(object? input, Type inputType)
+method JsonObject BimContour.Revit.Operations.Core.OperationMcpCatalog.CreateToolInputSchema(OperationRegistration registration)
+method JsonObject BimContour.Revit.Operations.Core.OperationPreflightReport.ToJson()
+method JsonObject BimContour.Revit.Operations.Core.OperationRegistration.CreateInputSchema()
+method JsonObject BimContour.Revit.Operations.Core.OperationSchemaBinder.CreateSchema(Type inputType)
+method JsonObject BimContour.Revit.Operations.Core.OperationVerification.ToJson()
+method ModuleLoadPlan BimContour.Revit.HotReload.Core.Modules.ModuleResolver.Resolve( IEnumerable<ModuleManifest> manifests, string hostVersion, string revitVersion, Func<string, bool>? isEnabled = null)
+method ModuleProfileSettings BimContour.Revit.HotReload.Core.Modules.ModuleProfileSettings.Normalize(ModuleProfileSettings? settings)
+method OperationApprovalCheck BimContour.Revit.Operations.Core.OperationApprovalStore.Consume(string? token, string binding)
+method OperationChangeSet BimContour.Revit.Operations.Core.IOperationPreview<TInput, TResult>.DescribeChanges(TInput input, object? baseline, TResult result, OperationCallContext context)
+method OperationChangeSet BimContour.Revit.Operations.Core.OperationChangeSet.WithCoverage(string coverage, params string[] limitations)
+method OperationChangeSet BimContour.Revit.Operations.IRevitPreviewOperation<TInput, TResult>.DescribeChanges(TInput input, object? baseline, TResult result, RevitOperationContext context)
+method OperationChangeSet? BimContour.Revit.Operations.Core.OperationRegistration.DescribeChanges(object? input, object? baseline, object? result, OperationCallContext context)
+method OperationDocumentInfo BimContour.Revit.Operations.Core.IOperationRuntime.GetActiveDocument()
+method OperationDocumentInfo BimContour.Revit.Operations.RevitOperationRuntime.GetActiveDocument()
+method OperationExecutionResult BimContour.Revit.Operations.Core.OperationDispatcher.Execute(OperationRequest request)
+method OperationExecutionResult BimContour.Revit.Operations.Core.OperationMcpCatalog.Invoke( OperationDispatcher dispatcher, OperationRegistry registry, string toolName, JsonElement arguments, bool allowWrite, string? requestId = null, string? client = null, string? trace = null, string? expectedDocumentKey = null)
+method OperationExecutionResult<TResult> BimContour.Revit.Ui.Operations.OperationRibbonRunner.Run<TInput, TResult>( UIApplication application, IRevitOperation<TInput, TResult> operation, TInput input)
+method OperationExecutionResult<TResult> BimContour.Revit.Ui.Operations.OperationRibbonRunner.RunCommit<TInput, TResult>( UIApplication application, IRevitOperation<TInput, TResult> operation, TInput input, OperationPreviewTicket? ticket)
+method OperationExecutionResult<TResult> BimContour.Revit.Ui.Operations.OperationRibbonRunner.RunPreview<TInput, TResult>( UIApplication application, IRevitOperation<TInput, TResult> operation, TInput input)
+method OperationFreshness BimContour.Revit.Operations.Core.IOperationPreview<TInput, TResult>.CheckFreshness(TInput input, object? baseline, OperationCallContext context)
+method OperationFreshness BimContour.Revit.Operations.Core.OperationFreshness.Stale(IEnumerable<OperationStaleTarget> mismatches)
+method OperationFreshness BimContour.Revit.Operations.Core.OperationFreshness.Stale(params OperationStaleTarget[] mismatches)
+method OperationFreshness BimContour.Revit.Operations.Core.OperationRegistration.CheckFreshness(object? input, object? baseline, OperationCallContext context)
+method OperationFreshness BimContour.Revit.Operations.IRevitPreviewOperation<TInput, TResult>.CheckFreshness(TInput input, object? baseline, RevitOperationContext context)
+method OperationHistoryEntry BimContour.Revit.Operations.Core.OperationHistoryEntry.UnknownOutcome( OperationId operationId, OperationInvocationSource source, DateTime timestampUtc, string? requestId, long durationMs, string? documentHash = null, string? inputHash = null)
+method OperationId BimContour.Revit.Operations.Core.OperationId.Parse(string? value)
+method OperationMcpTool BimContour.Revit.Operations.Core.OperationMcpCatalog.CreateTool(OperationRegistration registration)
+method OperationPreflightReport BimContour.Revit.Operations.Core.IPreflightOperation<TInput>.Inspect(TInput input, OperationCallContext context)
+method OperationPreflightReport BimContour.Revit.Operations.IRevitPreflightOperation<TInput>.Inspect(TInput input, RevitOperationContext context)
+method OperationPreflightReport? BimContour.Revit.Operations.Core.OperationRegistration.RunPreflight(object? input, OperationCallContext context)
+method OperationRegistration BimContour.Revit.Operations.Core.OperationRegistration.Create<TInput, TResult>( IOperation<TInput, TResult> operation, OperationRegistrationOptions? options = null)
+method OperationRegistration BimContour.Revit.Operations.RevitOperationRegistration.Create<TInput, TResult>( IRevitOperation<TInput, TResult> operation, OperationRegistrationOptions? options = null)
+method OperationRegistrationHandle BimContour.Revit.Operations.Core.OperationRegistry.Register(string owner, IEnumerable<OperationRegistration> operations)
+method OperationValidationResult BimContour.Revit.Operations.Core.IOperation<TInput, TResult>.Validate(TInput input, OperationValidationContext context)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationMcpCatalog.BindArguments( OperationRegistration registration, JsonElement arguments, out object? input, out bool dryRun, out string? approvalToken, out IReadOnlyList<OperationValidationIssue> issues)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationRegistration.Bind( JsonElement arguments, out object? input, out IReadOnlyList<OperationValidationIssue> issues)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationRegistration.Validate(object? input, OperationValidationContext context)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationSchemaBinder.TryBind( JsonElement arguments, Type inputType, out object? input, out IReadOnlyList<OperationValidationIssue> issues)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationValidationResult.Combine(OperationValidationResult left, OperationValidationResult right)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationValidationResult.Failure(IEnumerable<OperationValidationIssue> issues)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationValidationResult.Failure(params OperationValidationIssue[] issues)
+method OperationValidationResult BimContour.Revit.Operations.Core.OperationValidationResult.Invalid(string field, string message, string code = "invalid_argument")
+method OperationValidationResult BimContour.Revit.Operations.IRevitOperation<TInput, TResult>.Validate(TInput input, OperationValidationContext context)
+method OperationVerification BimContour.Revit.Operations.Core.IVerifiableOperation<TInput, TResult>.Verify(TInput input, TResult result, OperationCallContext context)
+method OperationVerification BimContour.Revit.Operations.Core.OperationRegistration.Verify(object? input, object? result, OperationCallContext context)
+method OperationVerification BimContour.Revit.Operations.Core.OperationVerification.Fail(string detail, JsonNode? observed = null)
+method OperationVerification BimContour.Revit.Operations.Core.OperationVerification.NotSupported()
+method OperationVerification BimContour.Revit.Operations.Core.OperationVerification.Pass(string? detail = null, JsonNode? observed = null)
+method OperationVerification BimContour.Revit.Operations.Core.OperationVerification.Skip(string detail)
+method OperationVerification BimContour.Revit.Operations.IVerifiableRevitOperation<TInput, TResult>.Verify(TInput input, TResult result, RevitOperationContext context)
+method ParameterEqualityRule BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule.Clone()
+method RibbonIconSet BimContour.Revit.Ui.Ribbon.RibbonIcons.For<T>()
+method RibbonPanel BimContour.Revit.Ui.Ribbon.BimContourPanel.GetOrCreatePanel(UIControlledApplication application, string panelName)
+method RibbonPanel BimContour.Revit.Ui.Ribbon.BimContourPanel.PrecreatePanel(UIControlledApplication application, string panelName)
+method T BimContour.Revit.Ui.Settings.JsonSettingsStore<T>.Load()
+method TInput BimContour.Revit.Operations.Core.IExcludableOperation<TInput>.WithExcludedTargets(TInput input, IReadOnlyCollection<string> stableTargetIds)
+method TInput BimContour.Revit.Operations.IRevitExcludableOperation<TInput>.WithExcludedTargets(TInput input, IReadOnlyCollection<string> stableTargetIds)
+method TResult BimContour.Revit.Operations.Core.IOperation<TInput, TResult>.Execute(TInput input, OperationCallContext context)
+method TResult BimContour.Revit.Operations.IRevitOperation<TInput, TResult>.Execute(TInput input, RevitOperationContext context)
+method TableFilterController BimContour.Revit.Ui.Tables.TableFiltering.EnsureController(DataGrid grid)
+method TextBlock? BimContour.Revit.Ui.Tables.TableFiltering.GetCounterTarget(DataGrid grid)
+method ThemeSnapshot? BimContour.Revit.Ui.Appearance.Theme.CaptureSnapshot()
+method UIApplication BimContour.Revit.Operations.RevitOperationContext.RequireApplication()
+method UiSettings BimContour.Revit.Ui.Operations.OperationReviewWindow.LoadSettings()
+method UiSettings BimContour.Revit.Ui.Windows.PluginWindow.LoadSettings()
+method bool BimContour.Revit.Abstractions.BimContourSkillArguments.GetBoolean(string name, bool fallback)
+method bool BimContour.Revit.Abstractions.BimContourSkillArguments.TryGet(string name, out IReadOnlyList<string> values)
+method bool BimContour.Revit.HotReload.Core.HotReloadLocator.IsHotPlatformAssembly(string? assemblyName)
+method bool BimContour.Revit.HotReload.Core.HotReloadLocator.IsVersionedHostDirectory(string deployRoot, string hostDirectory)
+method bool BimContour.Revit.HotReload.Core.Modules.ModuleProfileSettings.IsEnabled(string moduleId)
+method bool BimContour.Revit.HotReload.Core.Modules.ModuleVersion.Equals(ModuleVersion other)
+method bool BimContour.Revit.HotReload.Core.Modules.ModuleVersion.Equals(object? obj)
+method bool BimContour.Revit.HotReload.Core.Modules.ModuleVersion.TryParse(string? text, out ModuleVersion version)
+method bool BimContour.Revit.HotReload.Core.Modules.ModuleVersionRange.IsValid(string? range)
+method bool BimContour.Revit.HotReload.Core.Modules.ModuleVersionRange.Satisfies(string? range, string? version)
+method bool BimContour.Revit.HotReload.Core.Modules.ModuleVersionRange.SupportsRevit(string? range, string? revitVersion)
+method bool BimContour.Revit.Operations.Core.IOperationTransaction.Commit()
+method bool BimContour.Revit.Operations.Core.OperationHistoryFile.TryAppend(OperationHistoryEntry entry)
+method bool BimContour.Revit.Operations.Core.OperationId.Equals(OperationId other)
+method bool BimContour.Revit.Operations.Core.OperationId.Equals(object? obj)
+method bool BimContour.Revit.Operations.Core.OperationId.TryParse(string? value, out OperationId id)
+method bool BimContour.Revit.Operations.Core.OperationPreflightReport.IsBlocked(string stableId)
+method bool BimContour.Revit.Operations.Core.OperationRegistry.TryGet(OperationId id, out OperationRegistration? registration)
+method bool BimContour.Revit.Operations.Core.OperationRegistry.TryGetMcpTool(string? toolName, out OperationRegistration? registration)
+method bool BimContour.Revit.Operations.Core.OperationRegistry.Unregister(OperationRegistrationHandle handle)
+method bool BimContour.Revit.Ui.Core.Conversion.NumericTextParser.TryParseInteger(string? text, out int value)
+method bool BimContour.Revit.Ui.Core.Conversion.NumericTextParser.TryParseNumber(string? text, out double value, out string unitSuffix)
+method bool BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.IsPseudoName(string? name, StringComparison comparison = StringComparison.OrdinalIgnoreCase)
+method bool BimContour.Revit.Ui.Core.ElementFilter.PseudoParameterName.Matches(string? name, StringComparison comparison)
+method bool BimContour.Revit.Ui.Core.Settings.ColumnWidthsSchema.IsPlausibleWidth(double width)
+method bool BimContour.Revit.Ui.Core.Settings.ColumnWidthsSchema.NeedsInvalidation(int storedVersion)
+method bool BimContour.Revit.Ui.Core.Tables.ColumnFilterMatcher.IsEmpty(string? text)
+method bool BimContour.Revit.Ui.Core.Tables.ColumnFilterMatcher.Matches( string? cellText, IReadOnlyList<ColumnFilterCondition> conditions, ColumnFilterLogic logic)
+method bool BimContour.Revit.Ui.Core.Tables.ColumnFilterMatcher.Matches(string? cellText, ColumnFilterCondition condition)
+method bool BimContour.Revit.Ui.Localization.RevitLanguage.IsRussian(this UIControlledApplication application)
+method bool BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult>.TryCreateInput( UIApplication application, IRevitOperation<TInput, TResult> operation, out TInput input)
+method bool BimContour.Revit.Ui.Ribbon.BimContourPanel.HasPushButton<TCommand> where where TCommand : IExternalCommand(RibbonPanel panel)
+method bool BimContour.Revit.Ui.Services.DocumentIdentityTracker.HasChanged(Document? document)
+method bool BimContour.Revit.Ui.Tables.LastColumnFill.GetIsEnabled(DataGrid grid)
+method bool BimContour.Revit.Ui.Tables.TableFiltering.GetEnabled(DataGrid grid)
+method bool BimContour.Revit.Ui.Tables.TableFiltering.GetHandleFilterButton(Button button)
+method bool BimContour.Revit.Ui.Tables.TableFiltering.GetIsFilterActive(DataGridColumn column)
+method bool BimContour.Revit.Ui.Tables.TableFiltering.GetValuesOnly(DataGridColumn column)
+method int BimContour.Revit.HotReload.Core.Modules.ModuleVersion.CompareTo(ModuleVersion other)
+method int BimContour.Revit.HotReload.Core.Modules.ModuleVersion.GetHashCode()
+method int BimContour.Revit.Operations.Core.OperationHistoryFile.Prune()
+method int BimContour.Revit.Operations.Core.OperationId.CompareTo(OperationId other)
+method int BimContour.Revit.Operations.Core.OperationId.GetHashCode()
+method int? BimContour.Revit.HotReload.Core.HotReloadLocator.TryGetDevStamp(string? assemblyName)
+method long? BimContour.Revit.Abstractions.BimContourSkillArguments.GetInt64(string name)
+method object BimContour.Revit.Abstractions.IBimContourSkill.Execute(UIApplication application, BimContourSkillArguments arguments)
+method object BimContour.Revit.Ui.Tables.InverseBooleanToVisibilityConverter.Convert(object value, Type targetType, object parameter, CultureInfo culture)
+method object BimContour.Revit.Ui.Tables.InverseBooleanToVisibilityConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+method object? BimContour.Revit.Operations.Core.IOperationPreview<TInput, TResult>.CaptureBaseline(TInput input, OperationCallContext context)
+method object? BimContour.Revit.Operations.Core.IOperationRuntime.CreateNativeContext(OperationCallContext context)
+method object? BimContour.Revit.Operations.Core.OperationRegistration.CaptureBaseline(object? input, OperationCallContext context)
+method object? BimContour.Revit.Operations.Core.OperationRegistration.ExcludeTargets(object? input, IReadOnlyCollection<string> stableTargetIds)
+method object? BimContour.Revit.Operations.Core.OperationRegistration.Execute(object? input, OperationCallContext context)
+method object? BimContour.Revit.Operations.IRevitPreviewOperation<TInput, TResult>.CaptureBaseline(TInput input, RevitOperationContext context)
+method object? BimContour.Revit.Operations.RevitOperationRuntime.CreateNativeContext(OperationCallContext context)
+method string BimContour.Revit.Abstractions.BimContourSkillContext.Text(string russian, string english)
+method string BimContour.Revit.HotReload.Core.Modules.ModuleVersion.ToString()
+method string BimContour.Revit.Operations.Core.OperationApprovalBinding.For(OperationId id, string canonicalInput, string? documentKey)
+method string BimContour.Revit.Operations.Core.OperationApprovalStore.Fingerprint(string token)
+method string BimContour.Revit.Operations.Core.OperationChangeSetExporter.FormatCell(string? value)
+method string BimContour.Revit.Operations.Core.OperationChangeSetExporter.ToCsv(OperationChangeSet changeSet)
+method string BimContour.Revit.Operations.Core.OperationChangeSetExporter.ToJson(OperationChangeSet changeSet)
+method string BimContour.Revit.Operations.Core.OperationHistoryEntry.Classify(OperationExecutionResult result)
+method string BimContour.Revit.Operations.Core.OperationId.ToString()
+method string BimContour.Revit.Operations.Core.OperationJson.Canonicalize(JsonElement element)
+method string BimContour.Revit.Operations.Core.OperationJson.Canonicalize(JsonNode? node)
+method string BimContour.Revit.Operations.Core.OperationJson.Sha256(string text)
+method string BimContour.Revit.Operations.Core.OperationMcpProtocol.ToolName(OperationId id)
+method string BimContour.Revit.Operations.Core.OperationPreflightPolicies.Normalize(string? value)
+method string BimContour.Revit.Operations.Core.OperationValidationResult.Describe()
+method string BimContour.Revit.Ui.BimContourPaths.ForPlugin(string pluginName)
+method string BimContour.Revit.Ui.Core.Conversion.NumericTextParser.NormalizeDecimalSeparator(string? text)
+method string BimContour.Revit.Ui.Core.Settings.ColumnWidthsSchema.KeyFor(string? header, int index)
+method string BimContour.Revit.Ui.Docs.DocsSiteGenerator.Generate(string pluginTitle, string docsRoot, string outputDirectory)
+method string BimContour.Revit.Ui.HotReload.HotReloadRuntime.ResolveAssemblyDirectory(Assembly assembly)
+method string BimContour.Revit.Ui.Localization.LocalizedText.Resolve(bool isRussian)
+method string BimContour.Revit.Ui.Services.FailureCollector.AppendReason(string? existing, string text)
+method string? BimContour.Revit.Abstractions.BimContourSkillArguments.GetString(string name)
+method string? BimContour.Revit.HotReload.Core.HotReloadLocator.FindModuleAssemblyInFolder(string directory, string moduleName)
+method string? BimContour.Revit.HotReload.Core.HotReloadLocator.FindNewestAssembly(string deployRoot, string moduleName)
+method string? BimContour.Revit.HotReload.Core.HotReloadLocator.FindNewestDeployFolder(string deployRoot, string hostDirectory)
+method string? BimContour.Revit.HotReload.Core.HotReloadLocator.TryGetModuleName(string? assemblyName)
+method string? BimContour.Revit.Operations.RevitOperationRuntime.DocumentKey(Document? document)
+method string? BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinitionSerializer.Serialize(ElementFilterDefinition? definition)
+method string? BimContour.Revit.Ui.Services.DocumentIdentity.Key(Document? document)
+method string? BimContour.Revit.Ui.Tables.TableFiltering.GetFilterPath(DataGridColumn column)
+method string? BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.DocumentKey(Document? document)
+method void BimContour.Revit.Abstractions.BimContourSkillRegistry.Register(IBimContourSkill skill)
+method void BimContour.Revit.Abstractions.BimContourSkillRegistry.Unregister(IBimContourSkill skill)
+method void BimContour.Revit.Abstractions.BimContourSkillRegistry.UnregisterPlugin(string plugin)
+method void BimContour.Revit.Abstractions.IBimContourPlugin.OnShutdown(UIControlledApplication application)
+method void BimContour.Revit.Abstractions.IBimContourPlugin.OnStartup(UIControlledApplication application)
+method void BimContour.Revit.Abstractions.IBimContourUiPlugin.OnUiApplicationAvailable(UIApplication uiApplication)
+method void BimContour.Revit.Operations.Core.IOperationHistoryRuntime.WriteHistory(OperationHistoryEntry entry)
+method void BimContour.Revit.Operations.Core.IOperationRuntime.WriteAudit(OperationAuditRecord record)
+method void BimContour.Revit.Operations.Core.IOperationTransaction.Rollback()
+method void BimContour.Revit.Operations.Core.OperationCallContext.Report(string message, int processed = 0, int total = 0)
+method void BimContour.Revit.Operations.Core.OperationCallContext.ThrowIfCancellationRequested()
+method void BimContour.Revit.Operations.Core.OperationPreflightReport.InvalidateFingerprint()
+method void BimContour.Revit.Operations.Core.OperationRegistrationHandle.Dispose()
+method void BimContour.Revit.Operations.RevitOperationContext.Report(string message, int processed = 0, int total = 0)
+method void BimContour.Revit.Operations.RevitOperationContext.ThrowIfCancellationRequested()
+method void BimContour.Revit.Operations.RevitOperationRuntime.WriteAudit(OperationAuditRecord record)
+method void BimContour.Revit.Operations.RevitOperationRuntime.WriteHistory(OperationHistoryEntry entry)
+method void BimContour.Revit.Ui.Appearance.Theme.Apply(Window window)
+method void BimContour.Revit.Ui.Appearance.Theme.Apply(Window window, ApplicationTheme theme)
+method void BimContour.Revit.Ui.Appearance.Theme.ApplySnapshot(Window window, ThemeSnapshot? snapshot)
+method void BimContour.Revit.Ui.Collections.BulkObservableCollection<T>.ReplaceAll(IEnumerable<T> items)
+method void BimContour.Revit.Ui.HotReload.HotCommand.Execute()
+method void BimContour.Revit.Ui.HotReload.HotCommand.RunOwn(UIApplication application)
+method void BimContour.Revit.Ui.HotReload.HotReloadRuntime.Initialize(UIControlledApplication application, string? deployRoot, string? hostDirectory = null)
+method void BimContour.Revit.Ui.HotReload.HotReloadRuntime.RegisterStartupPlugins(IEnumerable<IBimContourPlugin> plugins)
+method void BimContour.Revit.Ui.HotReload.HotReloadRuntime.RequestNewModuleScan()
+method void BimContour.Revit.Ui.HotReload.HotReloadRuntime.ShutdownAll(UIControlledApplication? controlledApplication = null)
+method void BimContour.Revit.Ui.Operations.OperationReviewWindow.Bind(string title, OperationChangeSet? changeSet, bool supportsExclusions)
+method void BimContour.Revit.Ui.Operations.OperationReviewWindow.SaveSettings(UiSettings settings)
+method void BimContour.Revit.Ui.Operations.OperationReviewWindow.SetBusy(bool busy, string? message = null)
+method void BimContour.Revit.Ui.Operations.OperationReviewWindow.ShowStatus(string message, bool isError = false)
+method void BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult>.OnCompleted(UIApplication application, OperationExecutionResult<TResult> result)
+method void BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult>.OnPreviewReady( UIApplication application, IRevitOperation<TInput, TResult> operation, TInput input, OperationExecutionResult<TResult> preview)
+method void BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult>.RunOwn(UIApplication application)
+method void BimContour.Revit.Ui.Progress.ProgressCancellation.NotifyClosed()
+method void BimContour.Revit.Ui.Progress.ProgressCancellation.RequestCancel()
+method void BimContour.Revit.Ui.Progress.ProgressWindowService.Close()
+method void BimContour.Revit.Ui.Progress.ProgressWindowService.Report(ProgressReport report)
+method void BimContour.Revit.Ui.Progress.ProgressWindowService.Report(string message, int processed, int total)
+method void BimContour.Revit.Ui.Progress.ProgressWindowService.RequestCancel()
+method void BimContour.Revit.Ui.Progress.ProgressWindowService.Show(string title, IntPtr ownerHandle = default)
+method void BimContour.Revit.Ui.Progress.ProgressWindowService.Show(string title, IntPtr ownerHandle, string cancelText)
+method void BimContour.Revit.Ui.Ribbon.BimContourPanel.HideEmptyPanels()
+method void BimContour.Revit.Ui.Services.CheckGroupMarker.Mark(Document document, View view)
+method void BimContour.Revit.Ui.Services.ColumnWidthsPersistence.SaveAll()
+method void BimContour.Revit.Ui.Services.ColumnWidthsPersistence.Track(DataGrid grid, string prefix, Func<UiSettings> load, Action<UiSettings> save)
+method void BimContour.Revit.Ui.Services.DispatcherExtensions.InvokeIfNeeded(this Dispatcher dispatcher, Action action)
+method void BimContour.Revit.Ui.Services.DocumentIdentityTracker.Remember(string? key)
+method void BimContour.Revit.Ui.Services.FailureCollector.Dispose()
+method void BimContour.Revit.Ui.Services.RevitTaskExecutor.Post(Action action)
+method void BimContour.Revit.Ui.Services.WindowStatePersistence.AttachPerTab(Window window, TabControl tabControl, Func<UiSettings> load, Action<UiSettings> save)
+method void BimContour.Revit.Ui.Services.WindowStatePersistence.Restore(Window window, Func<UiSettings> load)
+method void BimContour.Revit.Ui.Services.WindowStatePersistence.Save(Window window, Func<UiSettings> load, Action<UiSettings> save)
+method void BimContour.Revit.Ui.Settings.JsonSettingsStore<T>.Save(T settings)
+method void BimContour.Revit.Ui.Tables.ColumnFilterViewModel.Rebuild( ColumnFilterLogic logic, IReadOnlyList<ColumnFilterCondition> conditions, IReadOnlyList<string> choices, bool isTextMode)
+method void BimContour.Revit.Ui.Tables.ColumnFilterViewModel.ResetState()
+method void BimContour.Revit.Ui.Tables.LastColumnFill.SetIsEnabled(DataGrid grid, bool value)
+method void BimContour.Revit.Ui.Tables.TableFilterController.ClearAllFilters()
+method void BimContour.Revit.Ui.Tables.TableFilterController.RevalidateFilters()
+method void BimContour.Revit.Ui.Tables.TableFiltering.SetCounterTarget(DataGrid grid, TextBlock? value)
+method void BimContour.Revit.Ui.Tables.TableFiltering.SetEnabled(DataGrid grid, bool value)
+method void BimContour.Revit.Ui.Tables.TableFiltering.SetFilterPath(DataGridColumn column, string? value)
+method void BimContour.Revit.Ui.Tables.TableFiltering.SetHandleFilterButton(Button button, bool value)
+method void BimContour.Revit.Ui.Tables.TableFiltering.SetIsFilterActive(DataGridColumn column, bool value)
+method void BimContour.Revit.Ui.Tables.TableFiltering.SetValuesOnly(DataGridColumn column, bool value)
+method void BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.Attach(UIApplication uiApplication)
+method void BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.AttachTableFilter(TableFilterController controller)
+method void BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.LogSelectionError(Exception exception)
+method void BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.OnReset()
+method void BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.Reset()
+method void BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.SetSelectedRows(IReadOnlyList<TRow> rows)
+method void BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.ShowRows(IEnumerable<TRow> rows, string? documentKey)
+method void BimContour.Revit.Ui.ViewModels.StatusViewModelBase.SetStatus(string message, StatusMessageType type)
+method void BimContour.Revit.Ui.Windows.InstructionManager.Open()
+method void BimContour.Revit.Ui.Windows.ModelessWindowRegistry.HideAll()
+method void BimContour.Revit.Ui.Windows.ModelessWindowRegistry.Register(Window window)
+method void BimContour.Revit.Ui.Windows.ModelessWindowRegistry.Unregister(Window window)
+method void BimContour.Revit.Ui.Windows.PluginWindow.OnApplyTemplate()
+method void BimContour.Revit.Ui.Windows.PluginWindow.OnContentRendered(EventArgs e)
+method void BimContour.Revit.Ui.Windows.PluginWindow.OnInitialized(EventArgs e)
+method void BimContour.Revit.Ui.Windows.PluginWindow.PersistGeometry()
+method void BimContour.Revit.Ui.Windows.PluginWindow.RestoreGeometry(Func<UiSettings> load)
+method void BimContour.Revit.Ui.Windows.PluginWindow.SaveSettings(UiSettings settings)
+method void BimContour.Revit.Ui.Windows.PluginWindow.ShowOwned(IntPtr ownerHandle)
+method void BimContour.Revit.Ui.Windows.WindowOwner.Ensure(Window window, IntPtr ownerHandle)
+property Action<IReadOnlyList<string>>? BimContour.Revit.Ui.Operations.OperationReviewWindow.RecomputeRequested getset
+property Action<OperationReviewRow>? BimContour.Revit.Ui.Operations.OperationReviewWindow.LocateRequested getset
+property Action? BimContour.Revit.Ui.Operations.OperationReviewWindow.ApproveRequested getset
+property BimContourSkillArguments BimContour.Revit.Abstractions.BimContourSkillArguments.Empty get
+property BulkObservableCollection<TRow> BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.AllRows get
+property CancellationToken BimContour.Revit.Operations.Core.OperationCallContext.Cancellation 
+property CancellationToken BimContour.Revit.Operations.Core.OperationRequest.Cancellation getset
+property CancellationToken BimContour.Revit.Operations.RevitOperationContext.Cancellation 
+property CancellationToken BimContour.Revit.Ui.Progress.ProgressCancellation.Token 
+property CancellationToken BimContour.Revit.Ui.Progress.ProgressWindowService.Token 
+property ColumnFilterLogic BimContour.Revit.Ui.Tables.FilterLogicOption.Value get
+property ColumnFilterOperator BimContour.Revit.Ui.Core.Tables.ColumnFilterCondition.Operator get
+property ColumnFilterOperator BimContour.Revit.Ui.Tables.FilterOperatorOption.Value get
+property DataTemplate? BimContour.Revit.Ui.Controls.PagesHost.PageContentTemplate getset
+property DateTime BimContour.Revit.Operations.Core.ApprovalIssue.ExpiresUtc get
+property DateTime BimContour.Revit.Operations.Core.OperationAuditRecord.TimestampUtc getset
+property DateTime BimContour.Revit.Operations.Core.OperationHistoryEntry.TimestampUtc getset
+property DateTime BimContour.Revit.Operations.Core.OperationPreviewTicket.ExpiresUtc get
+property DateTime? BimContour.Revit.Operations.Core.OperationExecutionResult.ApprovalExpiresAt getset
+property DateTimeOffset BimContour.Revit.Ui.HotReload.HotReloadFailureInfo.Timestamp get
+property Dictionary<string, ModuleProfileDefinition> BimContour.Revit.HotReload.Core.Modules.ModuleProfileSettings.Profiles getset
+property Dictionary<string, TabWindowState> BimContour.Revit.Ui.Settings.UiSettings.TabWindowStates getset
+property Dictionary<string, double> BimContour.Revit.Ui.Settings.UiSettings.ColumnWidths getset
+property Document? BimContour.Revit.Operations.RevitOperationContext.Document get
+property ElementFilterDefinition BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition.Empty get
+property ElementFilterLogic BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition.Logic get
+property FailureSeverity BimContour.Revit.Ui.Services.CollectedFailure.Severity get
+property FilterLogicOption BimContour.Revit.Ui.Tables.ColumnFilterViewModel.SelectedLogic getset
+property FilterOperatorOption BimContour.Revit.Ui.Tables.FilterConditionViewModel.SelectedOperator getset
+property ICollectionView BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.Rows get
+property ICommand? BimContour.Revit.Ui.Controls.PluginTitleBar.InstructionCommand getset
+property ICommand? BimContour.Revit.Ui.Controls.SelectionActionBar.SelectCommand getset
+property IEnumerable? BimContour.Revit.Ui.Controls.PagesHost.Pages getset
+property IProgress<OperationProgress>? BimContour.Revit.Operations.Core.OperationRequest.Progress getset
+property IReadOnlyList<BimContourSkillArgument> BimContour.Revit.Abstractions.IBimContourSkillWithArguments.Arguments get
+property IReadOnlyList<CollectedFailure> BimContour.Revit.Ui.Services.FailureCollector.Failures 
+property IReadOnlyList<DocsNode> BimContour.Revit.Ui.Docs.DocsNode.Children 
+property IReadOnlyList<FilterLogicOption> BimContour.Revit.Ui.Tables.ColumnFilterViewModel.Logics 
+property IReadOnlyList<FilterLogicOption> BimContour.Revit.Ui.Tables.FilterLogicOption.All get
+property IReadOnlyList<FilterOperatorOption> BimContour.Revit.Ui.Tables.FilterConditionViewModel.Operators 
+property IReadOnlyList<FilterOperatorOption> BimContour.Revit.Ui.Tables.FilterOperatorOption.All get
+property IReadOnlyList<HotReloadBuildInfo> BimContour.Revit.Ui.HotReload.HotReloadSnapshot.ActiveBuilds get
+property IReadOnlyList<HotReloadFailureInfo> BimContour.Revit.Ui.HotReload.HotReloadSnapshot.Failures get
+property IReadOnlyList<LocalizedText> BimContour.Revit.Ui.Ribbon.BimContourGroups.Ordered get
+property IReadOnlyList<OperationStaleTarget> BimContour.Revit.Operations.Core.OperationFreshness.Mismatches get
+property IReadOnlyList<OperationValidationIssue> BimContour.Revit.Operations.Core.OperationValidationResult.Issues get
+property IReadOnlyList<ParameterEqualityRule> BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition.Rules get
+property IReadOnlyList<PseudoParameterName> BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter.Catalog get
+property IReadOnlyList<string> BimContour.Revit.HotReload.Core.HotReloadLocator.HotPlatformAssemblyNames get
+property IReadOnlyList<string> BimContour.Revit.Operations.Core.OperationAllowedValuesAttribute.Values get
+property IReadOnlyList<string> BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition.CategoryKeys get
+property IReadOnlyList<string> BimContour.Revit.Ui.Core.ElementFilter.PseudoParameterName.Aliases get
+property ImageSource? BimContour.Revit.Ui.Controls.PluginTitleBar.IconSource getset
+property ImageSource? BimContour.Revit.Ui.Controls.PluginTitleBar.InstructionIconSource getset
+property ImageSource? BimContour.Revit.Ui.Controls.StatusMessageBar.IconSource getset
+property JsonNode? BimContour.Revit.Operations.Core.OperationAuditRecord.Approval getset
+property JsonNode? BimContour.Revit.Operations.Core.OperationAuditRecord.Input getset
+property JsonNode? BimContour.Revit.Operations.Core.OperationAuditRecord.Verification getset
+property JsonNode? BimContour.Revit.Operations.Core.OperationVerification.Observed get
+property JsonObject BimContour.Revit.Operations.Core.OperationMcpTool.InputSchema get
+property JsonSerializerOptions BimContour.Revit.Operations.Core.OperationJson.Options get
+property List<ModuleDependency> BimContour.Revit.HotReload.Core.Modules.ModuleManifest.Dependencies getset
+property List<ModuleLoadIssue> BimContour.Revit.HotReload.Core.Modules.ModuleLoadPlan.Issues get
+property List<ModuleManifest> BimContour.Revit.HotReload.Core.Modules.ModuleLoadPlan.Blocked get
+property List<ModuleManifest> BimContour.Revit.HotReload.Core.Modules.ModuleLoadPlan.Disabled get
+property List<ModuleManifest> BimContour.Revit.HotReload.Core.Modules.ModuleLoadPlan.LoadOrder get
+property List<OperationChange> BimContour.Revit.Operations.Core.OperationChangeSet.Changes getset
+property List<OperationPreflightIssue> BimContour.Revit.Operations.Core.OperationPreflightTarget.Issues getset
+property List<OperationPreflightTarget> BimContour.Revit.Operations.Core.OperationPreflightReport.Targets getset
+property List<string> BimContour.Revit.HotReload.Core.Modules.ModuleManifest.Capabilities getset
+property List<string> BimContour.Revit.HotReload.Core.Modules.ModuleProfileDefinition.DisabledModules getset
+property List<string> BimContour.Revit.HotReload.Core.Modules.ModuleProfileDefinition.EnabledModules getset
+property List<string> BimContour.Revit.Operations.Core.OperationChangeSet.Limitations getset
+property NoOperationInput BimContour.Revit.Operations.Core.NoOperationInput.Instance get
+property ObservableCollection<FilterConditionViewModel> BimContour.Revit.Ui.Tables.ColumnFilterViewModel.Conditions get
+property ObservableCollection<string> BimContour.Revit.Ui.Tables.ColumnFilterViewModel.ValueChoices get
+property OperationCallContext BimContour.Revit.Operations.RevitOperationContext.Call get
+property OperationChange BimContour.Revit.Ui.Operations.OperationReviewRow.Change get
+property OperationChangeKind BimContour.Revit.Operations.Core.OperationChange.Kind getset
+property OperationChangeSet? BimContour.Revit.Operations.Core.OperationExecutionResult.ChangeSet getset
+property OperationError? BimContour.Revit.Operations.Core.OperationExecutionResult.Error getset
+property OperationExecutionStatus BimContour.Revit.Operations.Core.OperationExecutionResult.Status getset
+property OperationFreshness BimContour.Revit.Operations.Core.OperationFreshness.Fresh get
+property OperationHistoryFile BimContour.Revit.Operations.OperationHub.History get
+property OperationId BimContour.Revit.Operations.Core.OperationExecutionResult.OperationId get
+property OperationId BimContour.Revit.Operations.Core.OperationMcpTool.OperationId get
+property OperationId BimContour.Revit.Operations.Core.OperationMetadata.Id get
+property OperationId BimContour.Revit.Operations.Core.OperationPreviewTicket.OperationId get
+property OperationId BimContour.Revit.Operations.Core.OperationRequest.OperationId get
+property OperationInvocationSource BimContour.Revit.Operations.Core.OperationAuditRecord.Source getset
+property OperationInvocationSource BimContour.Revit.Operations.Core.OperationCallContext.Source get
+property OperationInvocationSource BimContour.Revit.Operations.Core.OperationRequest.Source getset
+property OperationInvocationSource BimContour.Revit.Operations.Core.OperationValidationContext.Source get
+property OperationInvocationSource BimContour.Revit.Operations.RevitOperationContext.Source 
+property OperationKind BimContour.Revit.Operations.Core.OperationAuditRecord.Kind getset
+property OperationKind BimContour.Revit.Operations.Core.OperationMetadata.Kind get
+property OperationMetadata BimContour.Revit.Operations.Core.IOperation<TInput, TResult>.Metadata get
+property OperationMetadata BimContour.Revit.Operations.Core.OperationCallContext.Metadata get
+property OperationMetadata BimContour.Revit.Operations.Core.OperationRegistration.Metadata get
+property OperationMetadata BimContour.Revit.Operations.IRevitOperation<TInput, TResult>.Metadata get
+property OperationMetadata BimContour.Revit.Operations.RevitOperationContext.Metadata 
+property OperationMetadata? BimContour.Revit.Operations.Core.OperationExecutionResult.Metadata getset
+property OperationPreflightReport? BimContour.Revit.Operations.Core.OperationCallContext.PreflightReport getset
+property OperationPreflightReport? BimContour.Revit.Operations.Core.OperationExecutionResult.PreflightReport getset
+property OperationPreviewTicket? BimContour.Revit.Operations.Core.OperationExecutionResult.PreviewTicket getset
+property OperationPreviewTicket? BimContour.Revit.Operations.Core.OperationRequest.PreviewTicket getset
+property OperationProgressStage BimContour.Revit.Operations.Core.OperationProgress.Stage get
+property OperationRegistry BimContour.Revit.Operations.OperationHub.Registry get
+property OperationValidationResult BimContour.Revit.Operations.Core.OperationValidationResult.Success get
+property OperationVerification? BimContour.Revit.Operations.Core.OperationExecutionResult.Verification getset
+property ParameterRuleOperator BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule.Operator get
+property TResult? BimContour.Revit.Operations.Core.OperationExecutionResult<TResult>.Result get
+property TimeSpan BimContour.Revit.Operations.Core.OperationApprovalStore.Ttl 
+property Type BimContour.Revit.Operations.Core.OperationRegistration.InputType get
+property Type BimContour.Revit.Operations.Core.OperationRegistration.ResultType get
+property UIApplication? BimContour.Revit.Operations.RevitOperationContext.Application get
+property UIApplication? BimContour.Revit.Ui.Services.UiApplicationProvider.Current getset
+property Version BimContour.Revit.Ui.HotReload.HotReloadBuildInfo.Version 
+property WriteKind BimContour.Revit.Ui.Services.ConversionResult.Kind get
+property bool BimContour.Revit.Abstractions.BimContourSkillArgument.IsArray get
+property bool BimContour.Revit.Abstractions.BimContourSkillArgument.Required get
+property bool BimContour.Revit.Abstractions.BimContourSkillContext.IsRussian getset
+property bool BimContour.Revit.Abstractions.IBimContourSkill.IsReadOnly get
+property bool BimContour.Revit.HotReload.Core.Modules.ModuleLoadPlan.HasErrors 
+property bool BimContour.Revit.HotReload.Core.Modules.ModuleManifest.IsLegacy getset
+property bool BimContour.Revit.Operations.Core.IOperationCapabilities.SupportsExclusions get
+property bool BimContour.Revit.Operations.Core.IOperationCapabilities.SupportsPreflight get
+property bool BimContour.Revit.Operations.Core.IOperationCapabilities.SupportsPreview get
+property bool BimContour.Revit.Operations.Core.IOperationTransaction.IsActive get
+property bool BimContour.Revit.Operations.Core.OperationApprovalCheck.Ok get
+property bool BimContour.Revit.Operations.Core.OperationAuditRecord.IsPreview getset
+property bool BimContour.Revit.Operations.Core.OperationAuditRecord.IsReadOnly 
+property bool BimContour.Revit.Operations.Core.OperationAuditRecord.Ok getset
+property bool BimContour.Revit.Operations.Core.OperationCallContext.IsPreview get
+property bool BimContour.Revit.Operations.Core.OperationChangeSet.HasIncompleteCoverage 
+property bool BimContour.Revit.Operations.Core.OperationDocumentInfo.IsPresent 
+property bool BimContour.Revit.Operations.Core.OperationDocumentInfo.IsReadOnly get
+property bool BimContour.Revit.Operations.Core.OperationExecutionResult.Committed getset
+property bool BimContour.Revit.Operations.Core.OperationExecutionResult.Executed getset
+property bool BimContour.Revit.Operations.Core.OperationExecutionResult.IsPreview getset
+property bool BimContour.Revit.Operations.Core.OperationExecutionResult.IsSuccess 
+property bool BimContour.Revit.Operations.Core.OperationExecutionResult.PartiallyCommitted getset
+property bool BimContour.Revit.Operations.Core.OperationExecutionResult.RolledBack getset
+property bool BimContour.Revit.Operations.Core.OperationFreshness.IsFresh get
+property bool BimContour.Revit.Operations.Core.OperationHistoryEntry.Committed getset
+property bool BimContour.Revit.Operations.Core.OperationHistoryEntry.CountsKnown getset
+property bool BimContour.Revit.Operations.Core.OperationHistoryEntry.Executed getset
+property bool BimContour.Revit.Operations.Core.OperationHistoryEntry.IsReadOnly getset
+property bool BimContour.Revit.Operations.Core.OperationHistoryEntry.PartiallyCommitted getset
+property bool BimContour.Revit.Operations.Core.OperationHistoryEntry.Preview getset
+property bool BimContour.Revit.Operations.Core.OperationHistoryEntry.RolledBack getset
+property bool BimContour.Revit.Operations.Core.OperationInputAttribute.Required getset
+property bool BimContour.Revit.Operations.Core.OperationMcpTool.ReadOnly get
+property bool BimContour.Revit.Operations.Core.OperationMetadata.IsModelWrite 
+property bool BimContour.Revit.Operations.Core.OperationMetadata.RequiresDocument get
+property bool BimContour.Revit.Operations.Core.OperationPreflightReport.HasBlocking 
+property bool BimContour.Revit.Operations.Core.OperationPreflightTarget.IsBlocked 
+property bool BimContour.Revit.Operations.Core.OperationRegistration.ExposedToMcp get
+property bool BimContour.Revit.Operations.Core.OperationRegistration.SupportsExclusions 
+property bool BimContour.Revit.Operations.Core.OperationRegistration.SupportsPreflight 
+property bool BimContour.Revit.Operations.Core.OperationRegistration.SupportsPreview 
+property bool BimContour.Revit.Operations.Core.OperationRegistrationOptions.ExposeToMcp getset
+property bool BimContour.Revit.Operations.Core.OperationRequest.AllowWrite getset
+property bool BimContour.Revit.Operations.Core.OperationRequest.Preview getset
+property bool BimContour.Revit.Operations.Core.OperationValidationContext.Preview get
+property bool BimContour.Revit.Operations.Core.OperationValidationResult.IsValid 
+property bool BimContour.Revit.Operations.Core.OperationVerification.IsFailed 
+property bool BimContour.Revit.Operations.RevitOperationContext.IsPreview 
+property bool BimContour.Revit.Ui.Controls.SelectionActionBar.HasSelection getset
+property bool BimContour.Revit.Ui.Controls.StatusMessageBar.IsBusy getset
+property bool BimContour.Revit.Ui.Controls.StatusMessageBar.IsError getset
+property bool BimContour.Revit.Ui.Controls.TableEmptyOverlay.IsEmpty getset
+property bool BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition.IsEmpty 
+property bool BimContour.Revit.Ui.Core.Tables.ColumnFilterCondition.IsComplete 
+property bool BimContour.Revit.Ui.Core.Tables.ColumnFilterCondition.UsesValue 
+property bool BimContour.Revit.Ui.Docs.DocsNode.IsFolder get
+property bool BimContour.Revit.Ui.HotReload.HotReloadBuildInfo.LoadedFromBytes get
+property bool BimContour.Revit.Ui.HotReload.HotReloadRuntime.IsStartingHotModule getset
+property bool BimContour.Revit.Ui.HotReload.HotReloadRuntime.IsStartingNewModule getset
+property bool BimContour.Revit.Ui.HotReload.HotReloadSnapshot.IsVersionedDeploy get
+property bool BimContour.Revit.Ui.Operations.OperationReviewRow.CanExclude get
+property bool BimContour.Revit.Ui.Operations.OperationReviewRow.Include getset
+property bool BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult>.PreviewBeforeCommit 
+property bool BimContour.Revit.Ui.Progress.ProgressCancellation.IsCancellationRequested get
+property bool BimContour.Revit.Ui.Progress.ProgressCancellation.IsClosed getset
+property bool BimContour.Revit.Ui.Progress.ProgressWindowService.IsCancellationRequested 
+property bool BimContour.Revit.Ui.Progress.ProgressWindowService.IsOpen 
+property bool BimContour.Revit.Ui.Services.ConversionResult.Rescaled get
+property bool BimContour.Revit.Ui.Settings.JsonSettingsStore<T>.LastLoadFailed getset
+property bool BimContour.Revit.Ui.Settings.TabWindowState.IsMaximized getset
+property bool BimContour.Revit.Ui.Settings.UiSettings.WindowIsMaximized getset
+property bool BimContour.Revit.Ui.Tables.FilterConditionViewModel.ShowChoiceInput getset
+property bool BimContour.Revit.Ui.Tables.FilterConditionViewModel.ShowTextInput getset
+property bool BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.ShowActionRow 
+property bool BimContour.Revit.Ui.ViewModels.StatusViewModelBase.IsStatusError 
+property bool BimContour.Revit.Ui.Windows.ModelessWindowInfo.IsLoaded get
+property bool BimContour.Revit.Ui.Windows.ModelessWindowInfo.IsVisible get
+property bool BimContour.Revit.Ui.Windows.PluginWindow.WasShown getset
+property double BimContour.Revit.Operations.Core.OperationRangeAttribute.Maximum get
+property double BimContour.Revit.Operations.Core.OperationRangeAttribute.Minimum get
+property double BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule.Tolerance get
+property double BimContour.Revit.Ui.Settings.TabWindowState.Height getset
+property double BimContour.Revit.Ui.Settings.TabWindowState.Width getset
+property double BimContour.Revit.Ui.Settings.UiSettings.WindowHeight getset
+property double BimContour.Revit.Ui.Settings.UiSettings.WindowWidth getset
+property int BimContour.Revit.HotReload.Core.Modules.ModuleVersion.Major get
+property int BimContour.Revit.HotReload.Core.Modules.ModuleVersion.Minor get
+property int BimContour.Revit.HotReload.Core.Modules.ModuleVersion.Patch get
+property int BimContour.Revit.Operations.Core.OperationApprovalStore.Count get
+property int BimContour.Revit.Operations.Core.OperationChangeSet.AddedCount 
+property int BimContour.Revit.Operations.Core.OperationChangeSet.ChangedCount 
+property int BimContour.Revit.Operations.Core.OperationChangeSet.DeletedCount 
+property int BimContour.Revit.Operations.Core.OperationChangeSet.SkippedCount 
+property int BimContour.Revit.Operations.Core.OperationHistoryEntry.AddedCount getset
+property int BimContour.Revit.Operations.Core.OperationHistoryEntry.ChangedCount getset
+property int BimContour.Revit.Operations.Core.OperationHistoryEntry.DeletedCount getset
+property int BimContour.Revit.Operations.Core.OperationHistoryEntry.SkippedCount getset
+property int BimContour.Revit.Operations.Core.OperationHistoryFile.RetentionDays 
+property int BimContour.Revit.Operations.Core.OperationPreflightReport.BlockedCount 
+property int BimContour.Revit.Operations.Core.OperationPreflightReport.ReadyCount 
+property int BimContour.Revit.Operations.Core.OperationPreflightReport.TargetCount 
+property int BimContour.Revit.Operations.Core.OperationProgress.Processed get
+property int BimContour.Revit.Operations.Core.OperationProgress.Total get
+property int BimContour.Revit.Ui.Progress.ProgressReport.Processed get
+property int BimContour.Revit.Ui.Progress.ProgressReport.Total get
+property int BimContour.Revit.Ui.Services.FailureCollector.MessageCount getset
+property int BimContour.Revit.Ui.Settings.UiSettings.ColumnWidthsVersion getset
+property int BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.MaxSelectInRevitCount 
+property long BimContour.Revit.Operations.Core.OperationAuditRecord.DurationMs getset
+property long BimContour.Revit.Operations.Core.OperationExecutionResult.DurationMs getset
+property long BimContour.Revit.Operations.Core.OperationHistoryEntry.DurationMs getset
+property long BimContour.Revit.Ui.Services.CollectedFailure.ElementId get
+property object? BimContour.Revit.Operations.Core.OperationApprovalCheck.State get
+property object? BimContour.Revit.Operations.Core.OperationCallContext.NativeContext getset
+property object? BimContour.Revit.Operations.Core.OperationError.Details get
+property object? BimContour.Revit.Operations.Core.OperationException.Details get
+property object? BimContour.Revit.Operations.Core.OperationExecutionResult.Data getset
+property object? BimContour.Revit.Operations.Core.OperationRequest.Input getset
+property object? BimContour.Revit.Ui.Controls.PagesHost.SelectedPage getset
+property object? BimContour.Revit.Ui.Services.ConversionResult.Value get
+property string BimContour.Revit.Abstractions.BimContourModuleAttribute.Capabilities getset
+property string BimContour.Revit.Abstractions.BimContourModuleAttribute.Id get
+property string BimContour.Revit.Abstractions.BimContourModuleAttribute.SupportedHostVersions getset
+property string BimContour.Revit.Abstractions.BimContourModuleAttribute.SupportedRevitVersions getset
+property string BimContour.Revit.Abstractions.BimContourModuleAttribute.Version get
+property string BimContour.Revit.Abstractions.BimContourModuleDependencyAttribute.Id get
+property string BimContour.Revit.Abstractions.BimContourModuleDependencyAttribute.VersionRange get
+property string BimContour.Revit.Abstractions.BimContourSkillArgument.Description get
+property string BimContour.Revit.Abstractions.BimContourSkillArgument.Name get
+property string BimContour.Revit.Abstractions.IBimContourPlugin.Name get
+property string BimContour.Revit.Abstractions.IBimContourSkill.Description get
+property string BimContour.Revit.Abstractions.IBimContourSkill.Id get
+property string BimContour.Revit.Abstractions.IBimContourSkill.Name get
+property string BimContour.Revit.Abstractions.IBimContourSkill.Plugin get
+property string BimContour.Revit.HotReload.Core.Modules.ModuleDependency.Id getset
+property string BimContour.Revit.HotReload.Core.Modules.ModuleDependency.VersionRange getset
+property string BimContour.Revit.HotReload.Core.Modules.ModuleLoadIssue.Code get
+property string BimContour.Revit.HotReload.Core.Modules.ModuleLoadIssue.Message get
+property string BimContour.Revit.HotReload.Core.Modules.ModuleLoadIssue.ModuleId get
+property string BimContour.Revit.HotReload.Core.Modules.ModuleManifest.Id getset
+property string BimContour.Revit.HotReload.Core.Modules.ModuleManifest.SupportedHostVersions getset
+property string BimContour.Revit.HotReload.Core.Modules.ModuleManifest.SupportedRevitVersions getset
+property string BimContour.Revit.HotReload.Core.Modules.ModuleManifest.Version getset
+property string BimContour.Revit.HotReload.Core.Modules.ModuleProfileSettings.ActiveProfile getset
+property string BimContour.Revit.Operations.Core.ApprovalIssue.Token get
+property string BimContour.Revit.Operations.Core.OperationAuditRecord.OperationId getset
+property string BimContour.Revit.Operations.Core.OperationChange.DisplayId getset
+property string BimContour.Revit.Operations.Core.OperationChange.StableId getset
+property string BimContour.Revit.Operations.Core.OperationChange.TargetName getset
+property string BimContour.Revit.Operations.Core.OperationChange.TargetType getset
+property string BimContour.Revit.Operations.Core.OperationChangeSet.Coverage getset
+property string BimContour.Revit.Operations.Core.OperationError.Code get
+property string BimContour.Revit.Operations.Core.OperationError.Message get
+property string BimContour.Revit.Operations.Core.OperationException.Code get
+property string BimContour.Revit.Operations.Core.OperationExecutionResult.PreviewKind 
+property string BimContour.Revit.Operations.Core.OperationHistoryEntry.Id getset
+property string BimContour.Revit.Operations.Core.OperationHistoryEntry.OperationId getset
+property string BimContour.Revit.Operations.Core.OperationHistoryEntry.Outcome getset
+property string BimContour.Revit.Operations.Core.OperationHistoryEntry.Source getset
+property string BimContour.Revit.Operations.Core.OperationHistoryFile.Directory 
+property string BimContour.Revit.Operations.Core.OperationId.Value 
+property string BimContour.Revit.Operations.Core.OperationMcpTool.Description get
+property string BimContour.Revit.Operations.Core.OperationMcpTool.Name get
+property string BimContour.Revit.Operations.Core.OperationMetadata.Description get
+property string BimContour.Revit.Operations.Core.OperationMetadata.Title get
+property string BimContour.Revit.Operations.Core.OperationPreflightIssue.Code getset
+property string BimContour.Revit.Operations.Core.OperationPreflightIssue.Message getset
+property string BimContour.Revit.Operations.Core.OperationPreflightReport.Fingerprint 
+property string BimContour.Revit.Operations.Core.OperationPreflightReport.Policy getset
+property string BimContour.Revit.Operations.Core.OperationPreflightTarget.DisplayId getset
+property string BimContour.Revit.Operations.Core.OperationPreflightTarget.Label getset
+property string BimContour.Revit.Operations.Core.OperationPreflightTarget.StableId getset
+property string BimContour.Revit.Operations.Core.OperationPreviewTicket.InputFingerprint get
+property string BimContour.Revit.Operations.Core.OperationPreviewTicket.PreviewId get
+property string BimContour.Revit.Operations.Core.OperationProgress.Message get
+property string BimContour.Revit.Operations.Core.OperationRegistration.McpToolName 
+property string BimContour.Revit.Operations.Core.OperationStaleTarget.Reason getset
+property string BimContour.Revit.Operations.Core.OperationStaleTarget.StableId getset
+property string BimContour.Revit.Operations.Core.OperationValidationIssue.Code get
+property string BimContour.Revit.Operations.Core.OperationValidationIssue.Message get
+property string BimContour.Revit.Operations.Core.OperationVerification.Status get
+property string BimContour.Revit.Ui.BimContourPaths.Host 
+property string BimContour.Revit.Ui.BimContourPaths.Root get
+property string BimContour.Revit.Ui.Controls.InfoHint.Hint getset
+property string BimContour.Revit.Ui.Controls.PluginTitleBar.Title getset
+property string BimContour.Revit.Ui.Controls.SelectionActionBar.Message getset
+property string BimContour.Revit.Ui.Controls.StatusMessageBar.Message getset
+property string BimContour.Revit.Ui.Controls.TableEmptyOverlay.Message getset
+property string BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule.ParameterName get
+property string BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule.Value get
+property string BimContour.Revit.Ui.Core.ElementFilter.PseudoParameterName.CanonicalName get
+property string BimContour.Revit.Ui.Core.Tables.ColumnFilterCondition.Value get
+property string BimContour.Revit.Ui.Docs.DocsNode.Name get
+property string BimContour.Revit.Ui.HotReload.HotReloadBuildInfo.AssemblyName 
+property string BimContour.Revit.Ui.HotReload.HotReloadBuildInfo.AssemblyPath get
+property string BimContour.Revit.Ui.HotReload.HotReloadBuildInfo.BaseDirectory get
+property string BimContour.Revit.Ui.HotReload.HotReloadBuildInfo.ModuleName get
+property string BimContour.Revit.Ui.HotReload.HotReloadFailureInfo.Message get
+property string BimContour.Revit.Ui.HotReload.HotReloadFailureInfo.ModuleName get
+property string BimContour.Revit.Ui.HotReload.HotReloadFailureInfo.Stage get
+property string BimContour.Revit.Ui.Localization.LocalizedText.En get
+property string BimContour.Revit.Ui.Localization.LocalizedText.Ru get
+property string BimContour.Revit.Ui.Operations.OperationReviewRow.Before 
+property string BimContour.Revit.Ui.Operations.OperationReviewRow.DisplayId 
+property string BimContour.Revit.Ui.Operations.OperationReviewRow.KindText 
+property string BimContour.Revit.Ui.Operations.OperationReviewRow.Proposed 
+property string BimContour.Revit.Ui.Operations.OperationReviewRow.Reason 
+property string BimContour.Revit.Ui.Operations.OperationReviewRow.StableId 
+property string BimContour.Revit.Ui.Operations.OperationReviewRow.Target 
+property string BimContour.Revit.Ui.Progress.ProgressReport.Message get
+property string BimContour.Revit.Ui.Ribbon.RibbonIconSet.Large get
+property string BimContour.Revit.Ui.Ribbon.RibbonIconSet.Small get
+property string BimContour.Revit.Ui.Services.CollectedFailure.DescriptionText get
+property string BimContour.Revit.Ui.Tables.FilterConditionViewModel.Value getset
+property string BimContour.Revit.Ui.Tables.FilterLogicOption.Label get
+property string BimContour.Revit.Ui.Tables.FilterOperatorOption.Label get
+property string BimContour.Revit.Ui.Windows.ModelessWindowInfo.AssemblyName get
+property string BimContour.Revit.Ui.Windows.ModelessWindowInfo.AssemblyVersion get
+property string BimContour.Revit.Ui.Windows.ModelessWindowInfo.ModuleName get
+property string BimContour.Revit.Ui.Windows.ModelessWindowInfo.Title get
+property string BimContour.Revit.Ui.Windows.ModelessWindowInfo.TypeName get
+property string? BimContour.Revit.Abstractions.BimContourModuleAttribute.DisplayName getset
+property string? BimContour.Revit.HotReload.Core.Modules.ModuleManifest.AssemblyName getset
+property string? BimContour.Revit.HotReload.Core.Modules.ModuleManifest.AssemblyPath getset
+property string? BimContour.Revit.HotReload.Core.Modules.ModuleManifest.DisplayName getset
+property string? BimContour.Revit.HotReload.Core.Modules.ModuleVersion.Prerelease get
+property string? BimContour.Revit.Operations.Core.IOperationTransaction.FailureDetail get
+property string? BimContour.Revit.Operations.Core.OperationApprovalCheck.Code get
+property string? BimContour.Revit.Operations.Core.OperationApprovalCheck.Message get
+property string? BimContour.Revit.Operations.Core.OperationAuditRecord.Client getset
+property string? BimContour.Revit.Operations.Core.OperationAuditRecord.DocumentKey getset
+property string? BimContour.Revit.Operations.Core.OperationAuditRecord.ErrorCode getset
+property string? BimContour.Revit.Operations.Core.OperationAuditRecord.RequestId getset
+property string? BimContour.Revit.Operations.Core.OperationAuditRecord.ToolName getset
+property string? BimContour.Revit.Operations.Core.OperationAuditRecord.Trace getset
+property string? BimContour.Revit.Operations.Core.OperationCallContext.DocumentKey get
+property string? BimContour.Revit.Operations.Core.OperationChange.Before getset
+property string? BimContour.Revit.Operations.Core.OperationChange.Proposed getset
+property string? BimContour.Revit.Operations.Core.OperationChange.Reason getset
+property string? BimContour.Revit.Operations.Core.OperationDocumentInfo.Key get
+property string? BimContour.Revit.Operations.Core.OperationError.ExceptionType get
+property string? BimContour.Revit.Operations.Core.OperationExecutionResult.ApprovalToken getset
+property string? BimContour.Revit.Operations.Core.OperationExecutionResult.DocumentKey getset
+property string? BimContour.Revit.Operations.Core.OperationExecutionResult.PreviewId 
+property string? BimContour.Revit.Operations.Core.OperationHistoryEntry.ApprovalState getset
+property string? BimContour.Revit.Operations.Core.OperationHistoryEntry.DocumentHash getset
+property string? BimContour.Revit.Operations.Core.OperationHistoryEntry.ErrorCode getset
+property string? BimContour.Revit.Operations.Core.OperationHistoryEntry.InputHash getset
+property string? BimContour.Revit.Operations.Core.OperationHistoryEntry.PreviewId getset
+property string? BimContour.Revit.Operations.Core.OperationHistoryEntry.VerificationStatus getset
+property string? BimContour.Revit.Operations.Core.OperationInputAttribute.Description getset
+property string? BimContour.Revit.Operations.Core.OperationInputAttribute.Name getset
+property string? BimContour.Revit.Operations.Core.OperationPreviewTicket.DocumentKey get
+property string? BimContour.Revit.Operations.Core.OperationPreviewTicket.PreflightFingerprint get
+property string? BimContour.Revit.Operations.Core.OperationRequest.ApprovalToken getset
+property string? BimContour.Revit.Operations.Core.OperationRequest.Client getset
+property string? BimContour.Revit.Operations.Core.OperationRequest.ExpectedDocumentKey getset
+property string? BimContour.Revit.Operations.Core.OperationRequest.RequestId getset
+property string? BimContour.Revit.Operations.Core.OperationRequest.Trace getset
+property string? BimContour.Revit.Operations.Core.OperationValidationIssue.Field get
+property string? BimContour.Revit.Operations.Core.OperationVerification.Detail get
+property string? BimContour.Revit.Ui.Controls.PagesHost.PagesHeader getset
+property string? BimContour.Revit.Ui.Docs.DocsNode.FilePath get
+property string? BimContour.Revit.Ui.HotReload.HotReloadSnapshot.DeployRoot get
+property string? BimContour.Revit.Ui.HotReload.HotReloadSnapshot.HostDirectory get
+property string? BimContour.Revit.Ui.HotReload.HotReloadSnapshot.NewestDeployFolder get
+property string? BimContour.Revit.Ui.Services.ConversionResult.Reason get
+property string? BimContour.Revit.Ui.Settings.JsonSettingsStore<T>.LastLoadError getset
+property string? BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.ActiveDocumentKey 
+property string? BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow>.SourceDocumentKey 
+type class BimContour.Revit.Abstractions.BimContourModuleAttribute : Attribute
+type class BimContour.Revit.Abstractions.BimContourModuleDependencyAttribute : Attribute
+type class BimContour.Revit.Abstractions.BimContourSkillArgument
+type class BimContour.Revit.Abstractions.BimContourSkillArguments
+type class BimContour.Revit.Abstractions.BimContourSkillContext
+type class BimContour.Revit.Abstractions.BimContourSkillRegistry
+type class BimContour.Revit.HotReload.Core.HotReloadLocator
+type class BimContour.Revit.HotReload.Core.Modules.ModuleDependency
+type class BimContour.Revit.HotReload.Core.Modules.ModuleLoadIssue
+type class BimContour.Revit.HotReload.Core.Modules.ModuleLoadPlan
+type class BimContour.Revit.HotReload.Core.Modules.ModuleManifest
+type class BimContour.Revit.HotReload.Core.Modules.ModuleProfileDefinition
+type class BimContour.Revit.HotReload.Core.Modules.ModuleProfileSettings
+type class BimContour.Revit.HotReload.Core.Modules.ModuleResolver
+type class BimContour.Revit.HotReload.Core.Modules.ModuleVersionRange
+type class BimContour.Revit.Operations.Core.ApprovalIssue
+type class BimContour.Revit.Operations.Core.DuplicateOperationException : InvalidOperationException
+type class BimContour.Revit.Operations.Core.NoOperationInput
+type class BimContour.Revit.Operations.Core.OperationAllowedValuesAttribute : Attribute
+type class BimContour.Revit.Operations.Core.OperationApprovalBinding
+type class BimContour.Revit.Operations.Core.OperationApprovalCheck
+type class BimContour.Revit.Operations.Core.OperationApprovalStore
+type class BimContour.Revit.Operations.Core.OperationAuditRecord
+type class BimContour.Revit.Operations.Core.OperationCallContext
+type class BimContour.Revit.Operations.Core.OperationChange
+type class BimContour.Revit.Operations.Core.OperationChangeCoverage
+type class BimContour.Revit.Operations.Core.OperationChangeSet
+type class BimContour.Revit.Operations.Core.OperationChangeSetExporter
+type class BimContour.Revit.Operations.Core.OperationDispatcher
+type class BimContour.Revit.Operations.Core.OperationDocumentInfo
+type class BimContour.Revit.Operations.Core.OperationError
+type class BimContour.Revit.Operations.Core.OperationErrorCodes
+type class BimContour.Revit.Operations.Core.OperationException : Exception
+type class BimContour.Revit.Operations.Core.OperationExecutionResult
+type class BimContour.Revit.Operations.Core.OperationExecutionResult<TResult> : OperationExecutionResult
+type class BimContour.Revit.Operations.Core.OperationFreshness
+type class BimContour.Revit.Operations.Core.OperationHistoryEntry
+type class BimContour.Revit.Operations.Core.OperationHistoryFile
+type class BimContour.Revit.Operations.Core.OperationHistoryOutcomes
+type class BimContour.Revit.Operations.Core.OperationInputAttribute : Attribute
+type class BimContour.Revit.Operations.Core.OperationJson
+type class BimContour.Revit.Operations.Core.OperationMcpCatalog
+type class BimContour.Revit.Operations.Core.OperationMcpProtocol
+type class BimContour.Revit.Operations.Core.OperationMcpTool
+type class BimContour.Revit.Operations.Core.OperationMetadata
+type class BimContour.Revit.Operations.Core.OperationPreflightIssue
+type class BimContour.Revit.Operations.Core.OperationPreflightPolicies
+type class BimContour.Revit.Operations.Core.OperationPreflightReport
+type class BimContour.Revit.Operations.Core.OperationPreflightTarget
+type class BimContour.Revit.Operations.Core.OperationPreviewTicket
+type class BimContour.Revit.Operations.Core.OperationProgress
+type class BimContour.Revit.Operations.Core.OperationRangeAttribute : Attribute
+type class BimContour.Revit.Operations.Core.OperationRegistration
+type class BimContour.Revit.Operations.Core.OperationRegistrationHandle : IDisposable
+type class BimContour.Revit.Operations.Core.OperationRegistrationOptions
+type class BimContour.Revit.Operations.Core.OperationRegistry
+type class BimContour.Revit.Operations.Core.OperationRequest
+type class BimContour.Revit.Operations.Core.OperationSchemaBinder
+type class BimContour.Revit.Operations.Core.OperationStaleTarget
+type class BimContour.Revit.Operations.Core.OperationValidationContext
+type class BimContour.Revit.Operations.Core.OperationValidationIssue
+type class BimContour.Revit.Operations.Core.OperationValidationResult
+type class BimContour.Revit.Operations.Core.OperationVerification
+type class BimContour.Revit.Operations.OperationHub
+type class BimContour.Revit.Operations.RevitOperationContext
+type class BimContour.Revit.Operations.RevitOperationRegistration
+type class BimContour.Revit.Operations.RevitOperationRuntime : IOperationRuntime, IOperationHistoryRuntime
+type class BimContour.Revit.Ui.Appearance.Theme
+type class BimContour.Revit.Ui.Appearance.ThemeSnapshot
+type class BimContour.Revit.Ui.BimContourPaths
+type class BimContour.Revit.Ui.Collections.BulkObservableCollection<T> : ObservableCollection<T>
+type class BimContour.Revit.Ui.Controls.InfoHint : UserControl
+type class BimContour.Revit.Ui.Controls.PagesHost : UserControl
+type class BimContour.Revit.Ui.Controls.PluginTitleBar : UserControl
+type class BimContour.Revit.Ui.Controls.SelectionActionBar : UserControl
+type class BimContour.Revit.Ui.Controls.StatusMessageBar : UserControl
+type class BimContour.Revit.Ui.Controls.TableEmptyOverlay : UserControl
+type class BimContour.Revit.Ui.Controls.UiResources : ResourceDictionary
+type class BimContour.Revit.Ui.Core.Conversion.NumericTextParser
+type class BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinition
+type class BimContour.Revit.Ui.Core.ElementFilter.ElementFilterDefinitionSerializer
+type class BimContour.Revit.Ui.Core.ElementFilter.ParameterEqualityRule
+type class BimContour.Revit.Ui.Core.ElementFilter.PseudoParameter
+type class BimContour.Revit.Ui.Core.ElementFilter.PseudoParameterName
+type class BimContour.Revit.Ui.Core.Settings.ColumnWidthsSchema
+type class BimContour.Revit.Ui.Core.Tables.ColumnFilterCondition
+type class BimContour.Revit.Ui.Core.Tables.ColumnFilterMatcher
+type class BimContour.Revit.Ui.Docs.DocsCatalog
+type class BimContour.Revit.Ui.Docs.DocsNode
+type class BimContour.Revit.Ui.Docs.DocsSiteGenerator
+type class BimContour.Revit.Ui.HotReload.HotCommand : ExternalCommand
+type class BimContour.Revit.Ui.HotReload.HotReloadBuildInfo
+type class BimContour.Revit.Ui.HotReload.HotReloadFailureInfo
+type class BimContour.Revit.Ui.HotReload.HotReloadRuntime
+type class BimContour.Revit.Ui.HotReload.HotReloadSnapshot
+type class BimContour.Revit.Ui.Localization.RevitLanguage
+type class BimContour.Revit.Ui.Operations.OperationReviewRow
+type class BimContour.Revit.Ui.Operations.OperationReviewWindow : PluginWindow
+type class BimContour.Revit.Ui.Operations.OperationRibbonCommand<TInput, TResult> : HotCommand
+type class BimContour.Revit.Ui.Operations.OperationRibbonRunner
+type class BimContour.Revit.Ui.Progress.ProgressCancellation
+type class BimContour.Revit.Ui.Progress.ProgressReport
+type class BimContour.Revit.Ui.Progress.ProgressWindowService
+type class BimContour.Revit.Ui.Ribbon.BimContourGroups
+type class BimContour.Revit.Ui.Ribbon.BimContourPanel
+type class BimContour.Revit.Ui.Ribbon.RibbonIcons
+type class BimContour.Revit.Ui.Services.CheckGroupMarker
+type class BimContour.Revit.Ui.Services.CollectedFailure
+type class BimContour.Revit.Ui.Services.ColumnWidthsPersistence
+type class BimContour.Revit.Ui.Services.ConversionResult
+type class BimContour.Revit.Ui.Services.DispatcherExtensions
+type class BimContour.Revit.Ui.Services.DocumentIdentity
+type class BimContour.Revit.Ui.Services.DocumentIdentityTracker
+type class BimContour.Revit.Ui.Services.FailureCollector : IDisposable
+type class BimContour.Revit.Ui.Services.ParameterValueConverter
+type class BimContour.Revit.Ui.Services.RevitTaskExecutor
+type class BimContour.Revit.Ui.Services.UiApplicationProvider
+type class BimContour.Revit.Ui.Services.WindowStatePersistence
+type class BimContour.Revit.Ui.Settings.JsonSettingsStore<T> where where T : class, new()
+type class BimContour.Revit.Ui.Settings.TabWindowState
+type class BimContour.Revit.Ui.Settings.UiSettings
+type class BimContour.Revit.Ui.Tables.ColumnFilterPopup : UserControl
+type class BimContour.Revit.Ui.Tables.ColumnFilterViewModel : ObservableObject
+type class BimContour.Revit.Ui.Tables.FilterConditionViewModel : ObservableObject
+type class BimContour.Revit.Ui.Tables.FilterLogicOption
+type class BimContour.Revit.Ui.Tables.FilterOperatorOption
+type class BimContour.Revit.Ui.Tables.InverseBooleanToVisibilityConverter : IValueConverter
+type class BimContour.Revit.Ui.Tables.LastColumnFill
+type class BimContour.Revit.Ui.Tables.TableFilterController
+type class BimContour.Revit.Ui.Tables.TableFiltering
+type class BimContour.Revit.Ui.ViewModels.PluginMainViewModelBase : ObservableObject
+type class BimContour.Revit.Ui.ViewModels.ResultsTableViewModel<TRow> : ObservableObject
+type class BimContour.Revit.Ui.ViewModels.StatusViewModelBase : ObservableObject
+type class BimContour.Revit.Ui.Windows.InstructionManager
+type class BimContour.Revit.Ui.Windows.ModelessWindowInfo
+type class BimContour.Revit.Ui.Windows.ModelessWindowRegistry
+type class BimContour.Revit.Ui.Windows.PluginWindow : FluentWindow
+type class BimContour.Revit.Ui.Windows.ProgressWindow
+type class BimContour.Revit.Ui.Windows.WindowOwner
+type enum BimContour.Revit.Operations.Core.OperationChangeKind
+type enum BimContour.Revit.Operations.Core.OperationExecutionStatus
+type enum BimContour.Revit.Operations.Core.OperationInvocationSource
+type enum BimContour.Revit.Operations.Core.OperationKind
+type enum BimContour.Revit.Operations.Core.OperationProgressStage
+type enum BimContour.Revit.Ui.Core.ElementFilter.ElementFilterLogic
+type enum BimContour.Revit.Ui.Core.ElementFilter.ParameterRuleOperator
+type enum BimContour.Revit.Ui.Core.Tables.ColumnFilterLogic
+type enum BimContour.Revit.Ui.Core.Tables.ColumnFilterOperator
+type enum BimContour.Revit.Ui.Services.WriteKind
+type enum BimContour.Revit.Ui.ViewModels.StatusMessageType
+type interface BimContour.Revit.Abstractions.IBimContourPlugin
+type interface BimContour.Revit.Abstractions.IBimContourSkill
+type interface BimContour.Revit.Abstractions.IBimContourSkillWithArguments
+type interface BimContour.Revit.Abstractions.IBimContourUiPlugin : IBimContourPlugin
+type interface BimContour.Revit.Operations.Core.IExcludableOperation<TInput>
+type interface BimContour.Revit.Operations.Core.IOperation<TInput, TResult>
+type interface BimContour.Revit.Operations.Core.IOperationCapabilities
+type interface BimContour.Revit.Operations.Core.IOperationHistoryRuntime
+type interface BimContour.Revit.Operations.Core.IOperationPreview<TInput, TResult>
+type interface BimContour.Revit.Operations.Core.IOperationRuntime
+type interface BimContour.Revit.Operations.Core.IOperationTransaction : IDisposable
+type interface BimContour.Revit.Operations.Core.IPreflightOperation<TInput>
+type interface BimContour.Revit.Operations.Core.IVerifiableOperation<TInput, TResult>
+type interface BimContour.Revit.Operations.IRevitExcludableOperation<TInput>
+type interface BimContour.Revit.Operations.IRevitOperation<TInput, TResult>
+type interface BimContour.Revit.Operations.IRevitPreflightOperation<TInput>
+type interface BimContour.Revit.Operations.IRevitPreviewOperation<TInput, TResult>
+type interface BimContour.Revit.Operations.IVerifiableRevitOperation<TInput, TResult>
+type struct BimContour.Revit.HotReload.Core.Modules.ModuleVersion : IComparable<ModuleVersion>, IEquatable<ModuleVersion>
+type struct BimContour.Revit.Operations.Core.OperationId : IEquatable<OperationId>, IComparable<OperationId>
+type struct BimContour.Revit.Ui.Localization.LocalizedText
+type struct BimContour.Revit.Ui.Ribbon.RibbonIconSet
+type struct BimContour.Revit.Ui.Windows.MonitorInfo
+type struct BimContour.Revit.Ui.Windows.NativeRect

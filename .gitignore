@@ -17,6 +17,7 @@ tooling/icon-service/.cache/
 # Build output folder
 /output/
 BenchmarkDotNet.Artifacts/
+/artifacts/
 
 # Web R&D outputs and Playwright dependencies
 web/artifacts/

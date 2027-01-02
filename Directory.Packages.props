@@ -32,6 +32,8 @@
         <!-- JSON плагина MCP: портированный набор команд работает с JObject, мост сериализует
              JSON-RPC ответы; одна библиотека на модуль, чтобы запечатанная DLL не тянула две. -->
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0"/>
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.14.0"/>
+        <PackageVersion Include="Nice3point.Revit.Sdk" Version="6.3.1"/>
         <PackageVersion Include="Newtonsoft.Json" Version="13.0.3"/>
         <!-- Должен совпадать с волной .NET 10, которую тянут Microsoft.Extensions.*/CommunityToolkit.Mvvm:
              net462-ассет System.Text.Json собран против того же Microsoft.Bcl.AsyncInterfaces/

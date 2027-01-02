@@ -120,7 +120,7 @@
     <Target Name="CleanStaleHotBuilds" BeforeTargets="PrepareForBuild" Condition="$(Configuration.Contains('Debug'))">
         <ItemGroup>
             <_StaleHot Include="$(OutDir)BimContour.Revit.*.dll;$(OutDir)BimContour.Revit.*.pdb"
-                       Exclude="$(OutDir)BimContour.Revit.Host.dll;$(OutDir)BimContour.Revit.Host.pdb;$(OutDir)BimContour.Revit.Abstractions.dll;$(OutDir)BimContour.Revit.Abstractions.pdb;$(OutDir)BimContour.Revit.Platform.dll;$(OutDir)BimContour.Revit.Platform.pdb;$(OutDir)BimContour.Revit.HotReload.Core.dll;$(OutDir)BimContour.Revit.HotReload.Core.pdb" />
+                       Exclude="$(OutDir)BimContour.Revit.Host.dll;$(OutDir)BimContour.Revit.Host.pdb;$(OutDir)BimContour.Revit.Abstractions.dll;$(OutDir)BimContour.Revit.Abstractions.pdb;$(OutDir)BimContour.Revit.Platform.dll;$(OutDir)BimContour.Revit.Platform.pdb;$(OutDir)BimContour.Revit.HotReload.Core.dll;$(OutDir)BimContour.Revit.HotReload.Core.pdb;$(OutDir)BimContour.Revit.Operations.Core.dll;$(OutDir)BimContour.Revit.Operations.Core.pdb" />
             <_StaleHot Remove="$(OutDir)*.$(DevStamp).dll;$(OutDir)*.$(DevStamp).pdb"
                        Condition="'$(DevStamp)' != ''" />
         </ItemGroup>
@@ -128,7 +128,7 @@
              must not empty it. -->
         <ItemGroup Condition="'$(PublishAddin)' == 'true' and '$(AddinPublishDir)' != ''">
             <_StaleHotPublish Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.*.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.*.pdb"
-                              Exclude="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.pdb" />
+                              Exclude="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Host.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Abstractions.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.pdb;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Operations.Core.dll;$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Operations.Core.pdb" />
             <_StaleHotPublish Remove="$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).dll;$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).pdb"
                               Condition="'$(DevStamp)' != ''" />
         </ItemGroup>
@@ -172,6 +172,8 @@
             <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Platform.pdb" />
             <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.dll" />
             <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.HotReload.Core.pdb" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Operations.Core.dll" />
+            <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\BimContour.Revit.Operations.Core.pdb" />
             <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).dll" />
             <_VersionedFiles Include="$(AddinPublishDir)\$(AssemblyName)\*.$(DevStamp).pdb" />
         </ItemGroup>

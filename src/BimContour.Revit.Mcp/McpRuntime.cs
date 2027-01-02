@@ -7,6 +7,8 @@ using BimContour.Revit.Abstractions;
 using BimContour.Revit.Mcp.Bridge;
 using BimContour.Revit.Mcp.Core.Bridge;
 using BimContour.Revit.Mcp.ViewModels;
+using BimContour.Revit.Operations;
+using BimContour.Revit.Operations.Core;
 using BimContour.Revit.Ui.Settings;
 using Microsoft.Extensions.Logging;
 
@@ -30,6 +32,8 @@ public sealed class McpRuntime : IDisposable
     private McpBridgeServer? _server;
     private McpSkillExecutor? _skillExecutor;
     private PortedCommandExecutor? _portedExecutor;
+    private OperationMcpExecutor? _operationExecutor;
+    private OperationMcpCommands? _operationCommands;
     private Ported.DialogMonitor? _dialogMonitor;
     private UIApplication? _targetApplication;
 
@@ -153,6 +157,14 @@ public sealed class McpRuntime : IDisposable
             foreach (var error in auditSettings.Errors)
                 _logger.LogWarning("MCP: конфигурация аудита: {Error}", error);
             var auditLog = new Ported.AuditLog(auditSettings, message => _logger.LogInformation("{Message}", message));
+            _operationExecutor = new OperationMcpExecutor(
+                OperationHub.Registry,
+                auditSettings.Enabled ? auditLog : null,
+                () => _settings.Mcp.AllowModifyingCommands);
+            _operationCommands = new OperationMcpCommands(
+                OperationHub.Registry,
+                _operationExecutor,
+                IsOperationToolEnabled);
 
             var dialogSettings = Ported.DialogPolicyConfig.Load();
             foreach (var error in dialogSettings.Errors)
@@ -184,7 +196,7 @@ public sealed class McpRuntime : IDisposable
 
             var commands = new List<IRevitMcpCommand>(McpCommandFactory.Create(uiApplication));
             commands.AddRange(PortedMcpCommandFactory.Create(_portedExecutor, portedRegistry, IsKernelToolEnabled));
-            _registry = new McpCommandRegistry(commands, isRussian, skills);
+            _registry = new McpCommandRegistry(commands, isRussian, skills, _operationCommands);
 
             _server = new McpBridgeServer(
                 _registry,
@@ -252,7 +264,12 @@ public sealed class McpRuntime : IDisposable
     /// <param name="toolName">The MCP tool name (not a bare kernel command name).</param>
     public bool IsToolAllowed(string toolName)
     {
-        lock (_sync) return McpToolAccess.IsEnabled(toolName, _settings.Mcp.ToolPermissions);
+        lock (_sync)
+        {
+            if (_operationCommands is not null && _operationCommands.IsOperationTool(toolName))
+                return IsOperationToolEnabledLocked(toolName);
+            return McpToolAccess.IsEnabled(toolName, _settings.Mcp.ToolPermissions);
+        }
     }
 
     /// <summary>
@@ -379,6 +396,9 @@ public sealed class McpRuntime : IDisposable
         _skillExecutor = null;
         _portedExecutor?.Dispose();
         _portedExecutor = null;
+        _operationExecutor?.Dispose();
+        _operationExecutor = null;
+        _operationCommands = null;
         if (_dialogMonitor is not null && _dialogApplication is not null)
         {
             try
@@ -471,7 +491,47 @@ public sealed class McpRuntime : IDisposable
 
     private bool IsToolEnabled(string toolName)
     {
-        lock (_sync) return McpToolAccess.IsEnabled(toolName, _settings.Mcp.ToolPermissions);
+        lock (_sync)
+        {
+            if (_operationCommands is not null && _operationCommands.IsOperationTool(toolName))
+                return IsOperationToolEnabledLocked(toolName);
+            return McpToolAccess.IsEnabled(toolName, _settings.Mcp.ToolPermissions);
+        }
+    }
+
+    private bool IsOperationToolEnabled(string toolName)
+    {
+        lock (_sync) return IsOperationToolEnabledLocked(toolName);
+    }
+
+    /// <summary>
+    ///     Permission policy for dynamic operation tools. A fresh Audit profile exposes only
+    ///     read-only operations; Editing and Power expose writes, but every MCP write still needs
+    ///     its rollback preview and single-use approval. A manual checkbox is recorded in
+    ///     ToolPermissions and turns the profile into Custom; modifying commands also require the
+    ///     global modifying switch.
+    /// </summary>
+    private bool IsOperationToolEnabledLocked(string toolName)
+    {
+        if (!OperationHub.Registry.TryGetMcpTool(toolName, out var registration) || registration is null) return false;
+        var isWrite = registration.Metadata.Kind == OperationKind.ModelWrite;
+        if (_settings.Mcp.ToolPermissions.TryGetValue(registration.McpToolName, out var explicitPermission))
+        {
+            if (!explicitPermission) return false;
+            return !isWrite || _settings.Mcp.AllowModifyingCommands;
+        }
+
+        var profile = _settings.Mcp.ToolProfile;
+        var allowedByProfile = profile switch
+        {
+            McpToolProfiles.Audit or McpToolProfiles.Coordination or McpToolProfiles.Documentation => !isWrite,
+            McpToolProfiles.Editing or McpToolProfiles.Power => true,
+            // Dynamic operations are not present in a Custom map rebuilt from a static preset.
+            // Until the user switches one off explicitly, follow the global read/write switch.
+            McpToolProfiles.Custom => !isWrite || _settings.Mcp.AllowModifyingCommands,
+            _ => false
+        };
+        return allowedByProfile && (!isWrite || _settings.Mcp.AllowModifyingCommands);
     }
 
     private bool IsKernelToolEnabled(string kernelCommand)

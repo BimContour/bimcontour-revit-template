@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <RootNamespace>BimContour.Revit.Analyzers</RootNamespace>
+        <AssemblyName>BimContour.Revit.Analyzers</AssemblyName>
+        <IsRoslynComponent>true</IsRoslynComponent>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <IsPackable>true</IsPackable>
+        <PackageId>BimContour.Revit.Analyzers</PackageId>
+        <Version Condition="'$(Version)' == '' or '$(Version)' == '0.0.0'">1.0.0</Version>
+        <Authors>BimContour</Authors>
+        <Description>Roslyn analyzers and code fixes for BimContour Revit Template module authors.</Description>
+        <PackageTags>revit;roslyn;analyzers;bimcontour</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/BimContour/bimcontour-revit-template</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/BimContour/bimcontour-revit-template.git</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <Copyright>Copyright (c) 2026 BimContour</Copyright>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <NoWarn>$(NoWarn);NU5128;RS1012;RS1013;RS1036;RS1037;RS1038;RS2008</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
+        <None Include="$(OutputPath)$(AssemblyName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false"/>
+    </ItemGroup>
+
+</Project>

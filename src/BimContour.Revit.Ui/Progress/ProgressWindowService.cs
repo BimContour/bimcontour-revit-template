@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using BimContour.Revit.Ui.Appearance;
 
 namespace BimContour.Revit.Ui.Progress;
@@ -40,6 +41,15 @@ public sealed class ProgressWindowService
     /// <param name="title">The operation title.</param>
     /// <param name="ownerHandle">The Revit main window handle; zero leaves the window unowned.</param>
     public void Show(string title, IntPtr ownerHandle = default)
+        => Show(title, ownerHandle, "Отмена");
+
+    /// <summary>
+    ///     Opens the progress window with a localized cancel caption, or reuses the open one.
+    /// </summary>
+    /// <param name="title">The operation title.</param>
+    /// <param name="ownerHandle">The Revit main window handle; zero leaves the window unowned.</param>
+    /// <param name="cancelText">Localized text of the cancel button.</param>
+    public void Show(string title, IntPtr ownerHandle, string cancelText)
     {
         ProgressSession session;
         lock (_gate)
@@ -54,7 +64,7 @@ public sealed class ProgressWindowService
             // Captured on the calling thread only when a session is actually created: the snapshot
             // must be frozen before it crosses to the window thread. A failed capture degrades the
             // window to system styles.
-            session = new ProgressSession(title, ownerHandle, Theme.CaptureSnapshot(), Log);
+            session = new ProgressSession(title, ownerHandle, cancelText, Theme.CaptureSnapshot(), Log);
             _session = session;
         }
 
@@ -84,6 +94,20 @@ public sealed class ProgressWindowService
 
         Report(report.Message, report.Processed, report.Total);
     }
+
+    /// <summary>
+    ///     Cancellation token of the currently shown session. Capture it right after
+    ///     <see cref="Show(string, IntPtr, string)"/> and pass it to the operation; a new session
+    ///     after <see cref="Close"/> gets a fresh token. Returns a non-cancellable token when no
+    ///     window is open.
+    /// </summary>
+    public CancellationToken Token => _session?.Token ?? CancellationToken.None;
+
+    /// <summary>Whether the user pressed Cancel or closed the progress window.</summary>
+    public bool IsCancellationRequested => _session?.IsCancellationRequested == true;
+
+    /// <summary>Requests cancellation of the current session without closing its window.</summary>
+    public void RequestCancel() => _session?.RequestCancel();
 
     /// <summary>
     ///     Closes the window and shuts the session down. Idempotent and safe from any thread; the

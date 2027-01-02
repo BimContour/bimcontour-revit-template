@@ -1,0 +1,11 @@
+<Project Sdk="BimContour.Revit.Sdk/1.0.0">
+  <PropertyGroup>
+    <RevitYear>24</RevitYear>
+    <BimContourVersion>1.0.0</BimContourVersion>
+    <AssemblyName>Example.SdkModule</AssemblyName>
+    <RootNamespace>Example.SdkModule</RootNamespace>
+    <PackageId>Example.SdkModule</PackageId>
+    <IsPackable>true</IsPackable>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+</Project>

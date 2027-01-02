@@ -19,6 +19,7 @@
     {
       "include": [
         "src/**/*",
+        "sdk/**/*",
         "tests/**/*",
         "docs/**/*",
         "tooling/**/*",

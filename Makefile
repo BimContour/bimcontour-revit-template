@@ -15,13 +15,31 @@ XAML_LINT = node tooling/xaml-pack-uri-lint/xaml-pack-uri-lint.mjs
 CJK_LINT = node tooling/cjk-lint/cjk-lint.mjs
 
 .DEFAULT_GOAL := build
-.PHONY: build deploy seal test test-revit icons format format-check lint-xaml lint-cjk
+.PHONY: build deploy seal test test-revit test-upgrade test-sdk test-publish test-api package-sdk icons format format-check lint-xaml lint-cjk
 
 test: ## Run the platform and MCP Core tests
 	dotnet test tests/BimContour.Revit.Mcp.Core.Tests/BimContour.Revit.Mcp.Core.Tests.csproj -c Debug
+	dotnet test tests/BimContour.Revit.Analyzers.Tests/BimContour.Revit.Analyzers.Tests.csproj -c Debug
+	dotnet test tests/BimContour.Revit.HotReload.Core.Tests/BimContour.Revit.HotReload.Core.Tests.csproj -c Debug
+	dotnet test tests/BimContour.Revit.Operations.Core.Tests/BimContour.Revit.Operations.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.ParameterChecker.Core.Tests/BimContour.Revit.ParameterChecker.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.Sample.Core.Tests/BimContour.Revit.Sample.Core.Tests.csproj -c Debug
 	dotnet test tests/BimContour.Revit.Ui.Core.Tests/BimContour.Revit.Ui.Core.Tests.csproj -c Debug
+
+test-upgrade: ## Run CLI upgrade preview/apply/conflict/idempotency fixtures
+	pwsh -NoProfile -File tooling/test-upgrade.ps1
+
+test-api: ## Compare the public v1.0 API surface with the committed baseline
+	pwsh -NoProfile -File tooling/check-api-compat.ps1
+
+package-sdk: ## Pack versioned SDK, shared libraries, analyzers and templates into artifacts/packages
+	pwsh -NoProfile -File tooling/package/pack-sdk.ps1 -OutputDirectory artifacts/packages
+
+test-sdk: package-sdk ## Build a clean external SDK consumer for Revit 22-27 and verify packed templates
+	pwsh -NoProfile -File tooling/package/test-consumer.ps1 -FeedDirectory artifacts/packages
+
+test-publish: ## Validate package metadata/payloads and print the NuGet push plan without credentials or network
+	pwsh -NoProfile -File tooling/package/publish-sdk.ps1 -PackagesDirectory artifacts/packages -Version 1.0.0 -WhatIf
 
 build: ## Собрать солюшен без деплоя и запуска Revit
 	dotnet build $(SLN) -c Debug.R$(REVIT) -p:PublishAddin=false -p:LaunchRevit=false -p:DevStamp=$(DEV_STAMP)

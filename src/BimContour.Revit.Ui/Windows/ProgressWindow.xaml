@@ -80,9 +80,23 @@
             x:Name="ProgressBarControl"
             Margin="0,12,0,8"
             Style="{StaticResource ThinProgressBarStyle}" />
-        <TextBlock
-            x:Name="StatsText"
-            TextTrimming="CharacterEllipsis"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                x:Name="StatsText"
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Button
+                x:Name="CancelButton"
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                Padding="12,4"
+                Click="OnCancelClicked" />
+        </Grid>
     </StackPanel>
 </Window>
