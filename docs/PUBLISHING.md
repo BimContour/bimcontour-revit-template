@@ -10,11 +10,21 @@ The same manual workflow can publish the package set to the **BimContour** GitHu
 NuGet registry: `https://nuget.pkg.github.com/BimContour/index.json`. The workflow has
 `packages: write`, uses the built-in `GITHUB_TOKEN` (no long-lived secret), authenticates a temporary
 NuGet.config and removes it after the push. Select `registry=github-packages` or `registry=both`
-when dispatching. After the push the workflow lists `BimContour.Revit.*` packages through the
-organization Packages API and PATCHes each one to `visibility=public`, failing if any package is not
-public. They are then visible in the repository and organization **Packages** tabs (and consumable
-with a GitHub token that has `read:packages`). nuget.org and GitHub Packages are
+when dispatching. They are then visible in the repository and organization **Packages** tabs (and
+consumable with a GitHub token that has `read:packages`). nuget.org and GitHub Packages are
 separate registries: publishing to one does not populate the other.
+
+### GitHub Packages visibility limitation
+
+GitHub's Packages REST API does not support changing NuGet package visibility (`PATCH` returns 404);
+packages uploaded with `GITHUB_TOKEN` default to private. The workflow cannot make them public via
+API and deliberately does not attempt it. To publish future versions publicly by default, an
+organization owner should open **Organization settings → Packages → Package creation** and enable
+**Public**. Existing NuGet packages must be changed individually in the web UI: open
+`https://github.com/orgs/BimContour/packages?repo_name=bimcontour-revit-template`, choose a package,
+then **Package settings → Danger zone → Change visibility → Public**. This is a one-time manual
+security setting; never grant broader package scopes to the workflow just to attempt a visibility
+change. Publishing to nuget.org remains public and unaffected.
 
 ## Trusted Publishing setup (preferred)
 
